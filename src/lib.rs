@@ -1,0 +1,72 @@
+//! Comply with SII, the Chilean tax authority, within your Laravel Rust application.
+//!
+//! Register [`DteServiceProvider`] and describe your company in [`DteConfig`].
+//!
+//! ```no_run
+//! use laracrust_dte::{CompanyData, DteConfig, DteServiceProvider, IssuerData, Rut};
+//! use laravel::Application;
+//!
+//! Application::configure()
+//!     .with_providers(|providers| {
+//!         providers.add(DteServiceProvider);
+//!     })
+//!     .with_config(|config, _| {
+//!         let issuer = IssuerData::new(Rut::from_num(76_123_456), "Helados S.A.")
+//!             .activity("Food")
+//!             .activity_code("463020")
+//!             .address("Main 1")
+//!             .commune("Santiago")
+//!             .resolution("2026-01-01", 0);
+//!
+//!         config.section_mut::<DteConfig>().company = Some(CompanyData::new(issuer));
+//!     });
+//! ```
+
+pub mod aec;
+pub mod builders;
+pub mod caf;
+pub mod casts;
+pub mod certificate;
+pub mod claims;
+pub mod commands;
+pub mod config;
+pub mod contracts;
+pub mod data;
+pub mod encoding;
+pub mod enums;
+pub mod envelopes;
+pub mod error;
+pub mod events;
+pub mod gateways;
+pub mod iecv;
+pub mod inbound;
+pub mod jobs;
+pub mod lifecycle;
+pub mod mail;
+pub mod mailbox;
+pub mod models;
+pub mod pdf;
+pub mod provider;
+pub mod rcv;
+pub mod testing;
+pub mod validation;
+pub mod xml;
+
+pub use config::DteConfig;
+pub use contracts::{
+    Issuable, IssuerResolver, Itemable, MailboxDriver, MimeMessageParser, PdfRenderer, Receivable,
+    SenderResolver, TenantResolver, TokenProvider,
+};
+pub use data::{
+    ActivityCode, CessionData, CompanyData, GlobalModifierData, IecvTrackStatus, InboundEmailData,
+    IssuerData, Item, MimeMessage, MimePart, PaymentTermData, PdfData, RcvRecord, ReceiverData,
+    ReferenceData, ReferenceDocumentType, Taxes, Token, TrackStatus, TransportData,
+};
+pub use enums::{
+    AecStatus, DteEnvironment, DteStatus, DteType, EnvelopeStatus, IecvProperty, IecvStatus,
+    IecvType, InboundDteStatus, ModifierTarget, RcvType, ReclamoAction, ReferenceType,
+    SiiAuthState, SiiRut, SiiTaxes, TokenType,
+};
+pub use error::DteError;
+pub use laracrust_rut::Rut;
+pub use provider::DteServiceProvider;

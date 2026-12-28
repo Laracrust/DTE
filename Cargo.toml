@@ -1,0 +1,64 @@
+[package]
+name = "laracrust-dte"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Comply with SII within your Laravel Rust application."
+repository = "https://github.com/Laracrust/DTE"
+keywords = ["laravel", "chile", "sii", "dte", "tax"]
+include = [
+    "src/**",
+    "database/**",
+    "resources/**",
+    "build.rs",
+    "Cargo.toml",
+    "/README.md",
+    "/LICENSE",
+]
+
+[features]
+# The framework refuses `database` without a driver, so the package forwards the app's choice.
+default = ["sqlite"]
+sqlite = ["laravel-rust/database-sqlite"]
+postgres = ["laravel-rust/database-postgres"]
+mysql = ["laravel-rust/database-mysql"]
+# Turns the HTML view into a PDF without a browser. Opt-in: it adds about 380 crates (PHP only
+# suggests dompdf too).
+pdf = ["dep:fulgur"]
+# Mailbox drivers that need more than HTTP. The TLS crates are the ones the framework already uses.
+imap = [
+    "dep:async-imap",
+    "dep:mail-parser",
+    "dep:rustls",
+    "dep:rustls-platform-verifier",
+    "dep:tokio-rustls",
+]
+ses = ["laravel-rust/s3", "dep:mail-parser"]
+
+[dependencies]
+laravel-rust = { version = "0.7", default-features = false }
+laracrust-rut = { version = "0.3", default-features = false, features = ["validation", "database"] }
+async-trait = "0.1"
+base64 = "0.23"
+p12-keystore = "0.4"
+png = "0.18"
+rand = "0.10"
+rsa = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = { version = "0.11", features = ["oid"] }
+thiserror = "2"
+tracing = "0.1"
+uppsala = "0.12"
+x509-cert = "0.3"
+
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"], optional = true }
+fulgur = { version = "0.45", optional = true }
+mail-parser = { version = "1", optional = true }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
+rustls-platform-verifier = { version = "0.7", optional = true }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"], optional = true }
+
+[dev-dependencies]
+laravel-rust = { version = "0.7", default-features = false, features = ["minijinja"] }

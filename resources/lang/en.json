@@ -1,0 +1,5 @@
+{
+    "The Digital Certificate is invalid, wrong password or expired.": "The Digital Certificate is invalid, wrong password or expired.",
+    "The CAF folio file is invalid or is not properly signed": "The CAF folio file is invalid or is not properly signed",
+    "The RUT is invalid or its verification digit does not match.": "The RUT is invalid or its verification digit does not match."
+}

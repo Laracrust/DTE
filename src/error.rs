@@ -1,0 +1,98 @@
+//! Errors raised by the package.
+
+use laravel::errors::Status;
+
+/// A broken rule of the package.
+///
+/// Framework failures pass through [`laravel::Error`] instead. Messages keep the PHP text, in
+/// English.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Status)]
+pub enum DteError {
+    /// The configured IVA rate is not a percentage.
+    #[error("The dte.taxes.iva_rate configuration must be between 1 and 100. Got: {rate}")]
+    #[status(500)]
+    InvalidIvaRate {
+        /// The configured value.
+        rate: u32,
+    },
+
+    /// Production needs an explicit certificate password.
+    #[error("No certificate password is configured.")]
+    #[status(500)]
+    MissingCertificatePassword,
+
+    /// Nothing provides the issuer of a document.
+    #[error("The registered Issuer resolver returned null.")]
+    #[status(500)]
+    MissingIssuer,
+
+    /// Nothing provides the sender of a document.
+    #[error("The registered Sender resolver returned null.")]
+    #[status(500)]
+    MissingSender,
+
+    /// A folio annulment was refused. PHP `FolioAnnulmentException`.
+    #[error("{0}")]
+    #[status(409)]
+    FolioAnnulment(String),
+
+    /// No folio authorization covers the request. PHP `CafNotFoundException`.
+    #[error("{0}")]
+    #[status(404)]
+    CafNotFound(String),
+
+    /// The folio is outside the authorized range. PHP `FolioOutOfRangeException`.
+    #[error("{0}")]
+    #[status(422)]
+    FolioOutOfRange(String),
+
+    /// The folio is already used by a document. PHP `FolioAlreadyAllocatedException`.
+    #[error("{0}")]
+    #[status(409)]
+    FolioAlreadyAllocated(String),
+
+    /// The folio was annulled before. PHP `FolioAlreadyAnnuledException`.
+    #[error("{0}")]
+    #[status(409)]
+    FolioAlreadyAnnulled(String),
+
+    /// No folio is left to allocate. PHP `DepletionException`.
+    #[error("{0}")]
+    #[status(409)]
+    CafDepleted(String),
+
+    /// SII did not hand out a seed. PHP `SiiSeedUnavailableException`.
+    #[error("{0}")]
+    #[status(503)]
+    SeedUnavailable(String),
+
+    /// SII refused to authenticate. PHP `SiiAuthenticationException`.
+    #[error("{0}")]
+    #[status(502)]
+    Authentication(String),
+
+    /// SII no longer accepts the token. PHP `TokenInvalidException`.
+    #[error("{0}")]
+    #[status(502)]
+    TokenInvalid(String),
+
+    /// The documents of an envelope were claimed by someone else. PHP `PackClaimException`.
+    #[error("{0}")]
+    #[status(409)]
+    PackClaim(String),
+}
+
+impl DteError {
+    /// Returns whether PHP would have caught this as a `FolioAnnulmentException`.
+    #[must_use]
+    pub fn is_folio_annulment(&self) -> bool {
+        matches!(
+            self,
+            Self::FolioAnnulment(_)
+                | Self::CafNotFound(_)
+                | Self::FolioOutOfRange(_)
+                | Self::FolioAlreadyAllocated(_)
+                | Self::FolioAlreadyAnnulled(_)
+        )
+    }
+}

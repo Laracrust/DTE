@@ -1,0 +1,75 @@
+//! Laravel Rust service provider wiring the package into an application.
+
+use std::any::Any;
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use laracrust_rut::Rut;
+use laravel::config::{Config, Env};
+use laravel::container::Registrar;
+use laravel::foundation::ServiceProvider;
+
+use crate::config::DteConfig;
+use crate::contracts::{IssuerResolver, SenderResolver, TenantResolver};
+use crate::data::IssuerData;
+
+/// Adds the [`DteConfig`] section, the translations and the default resolvers.
+///
+/// ```no_run
+/// use laracrust_dte::DteServiceProvider;
+/// use laravel::Application;
+///
+/// Application::configure().with_providers(|providers| {
+///     providers.add(DteServiceProvider);
+/// });
+/// ```
+pub struct DteServiceProvider;
+
+impl ServiceProvider for DteServiceProvider {
+    /// Reads [`DteConfig`] from the environment.
+    fn config(&self, config: &mut Config, env: &Env) {
+        config.set(DteConfig::from_env(env));
+    }
+
+    /// Adds the translations and binds the resolvers that read [`DteConfig::company`].
+    fn register(&self, app: &mut Registrar) {
+        app.translations(laravel::embed!("resources/lang"));
+
+        app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn IssuerResolver>));
+        app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn SenderResolver>));
+        app.singleton_as(async |_app| Ok(Arc::new(NoTenant) as Arc<dyn TenantResolver>));
+    }
+}
+
+/// Answers with the configured company, whatever RUT is asked for.
+struct CompanyResolver;
+
+#[async_trait]
+impl IssuerResolver for CompanyResolver {
+    async fn issuer(&self, _rut: Option<Rut>) -> laravel::Result<Option<IssuerData>> {
+        let config = laravel::config();
+        let company = config.section::<DteConfig>().company.as_ref();
+
+        Ok(company.map(|company| company.issuer.clone()))
+    }
+}
+
+#[async_trait]
+impl SenderResolver for CompanyResolver {
+    async fn sender(&self, _issuer: Rut) -> laravel::Result<Option<Rut>> {
+        let config = laravel::config();
+        let company = config.section::<DteConfig>().company.as_ref();
+
+        Ok(company.map(|company| company.sender_rut.clone()))
+    }
+}
+
+/// The default of single-business applications: no tenant filter.
+struct NoTenant;
+
+#[async_trait]
+impl TenantResolver for NoTenant {
+    async fn tenant(&self, _rut: Rut) -> laravel::Result<Option<Box<dyn Any + Send + Sync>>> {
+        Ok(None)
+    }
+}
