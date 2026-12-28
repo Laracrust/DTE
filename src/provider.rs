@@ -7,11 +7,13 @@ use async_trait::async_trait;
 use laracrust_rut::Rut;
 use laravel::config::{Config, Env};
 use laravel::container::Registrar;
+use laravel::event::Event;
 use laravel::foundation::ServiceProvider;
 
 use crate::certificate::DiskCertificateResolver;
 use crate::commands::check_cafs::CheckCafs;
 use crate::commands::compile::CompileCommand;
+use crate::commands::fetch_mailbox::FetchMailbox;
 use crate::commands::make_fake_caf::MakeFakeCaf;
 use crate::commands::make_fake_cert::MakeFakeCertificate;
 use crate::commands::pack_manual::PackManual;
@@ -20,15 +22,18 @@ use crate::commands::poll_iecv::PollIecvStatusCommand;
 use crate::commands::poll_track_status::PollTrackStatus;
 use crate::commands::process_envelope::ProcessEnvelopeCommand;
 use crate::commands::purge::PurgeCommand;
+use crate::commands::reject_phantom_invoices::RejectPhantomInvoices;
 use crate::commands::send_iecv::SendIecvCommand;
 use crate::config::DteConfig;
 use crate::contracts::{
-    CertificateResolver, DocumentStore, IssuerResolver, SenderResolver, TenantResolver,
-    TokenProvider,
+    CertificateResolver, DocumentStore, ExchangeDirectory, IssuerResolver, MailboxDriver,
+    SenderResolver, TenantResolver, TokenProvider,
 };
 use crate::data::IssuerData;
+use crate::events::InboundDteAcknowledged;
 use crate::gateways::TokenAuthenticator;
 use crate::lifecycle::DatabaseStore;
+use crate::mailbox::ConfiguredMailbox;
 use crate::xml::XsdValidator;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -66,6 +71,22 @@ impl ServiceProvider for DteServiceProvider {
         app.commands().add::<ProcessEnvelopeCommand>();
         app.commands().add::<SendIecvCommand>();
         app.commands().add::<PollIecvStatusCommand>();
+        app.commands().add::<FetchMailbox>();
+        app.commands().add::<RejectPhantomInvoices>();
+
+        app.events()
+            .listen(async |event: Event<InboundDteAcknowledged>| {
+                crate::claims::email_receipt(&event).await
+            });
+        app.singleton_as(async |_app| {
+            Ok(Arc::new(ConfiguredMailbox::default()) as Arc<dyn MailboxDriver>)
+        });
+        app.singleton_as(async |_app| Ok(Arc::new(NoDirectory) as Arc<dyn ExchangeDirectory>));
+        #[cfg(any(feature = "imap", feature = "ses"))]
+        app.singleton_as(async |_app| {
+            Ok(Arc::new(crate::mailbox::MailParser)
+                as Arc<dyn crate::contracts::MimeMessageParser>)
+        });
 
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn IssuerResolver>));
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn SenderResolver>));
@@ -107,6 +128,16 @@ impl SenderResolver for CompanyResolver {
         let company = config.section::<DteConfig>().company.as_ref();
 
         Ok(company.map(|company| company.sender_rut.clone()))
+    }
+}
+
+/// The default: SII publishes no service that gives exchange addresses.
+struct NoDirectory;
+
+#[async_trait]
+impl ExchangeDirectory for NoDirectory {
+    async fn exchange_email(&self, _rut: &Rut) -> laravel::Result<Option<String>> {
+        Ok(None)
     }
 }
 

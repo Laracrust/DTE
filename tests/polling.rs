@@ -5,7 +5,7 @@ mod common;
 mod documents;
 
 use laracrust_dte::events::{DteAccepted, DteRejected, EnvelopeAccepted, EnvelopeRejected};
-use laracrust_dte::jobs::{PollDte, PollEnvelope};
+use laracrust_dte::jobs::{PollDte, PollEnvelope, SendInterchangeEnvelope};
 use laracrust_dte::models::{SiiDte, SiiDteEnvelope, SiiDteEnvelopePayload, SiiDtePayload};
 use laracrust_dte::{DteConfig, DteStatus, EnvelopeStatus};
 use laravel::http::client::{self, HttpFake};
@@ -181,6 +181,50 @@ async fn a_processed_envelope_accepts_its_documents(app: Application) -> laravel
     // Resolved envelopes are not asked about again.
     poll(&app, sent.id).await;
     events.assert_dispatched_times::<EnvelopeAccepted>(1);
+
+    Ok(())
+}
+
+/// Certification with the automatic interchange mail turned off.
+fn without_auto_send() -> Application {
+    crate::common::configure()
+        .with_config(|config, _| {
+            let dte = config.section_mut::<DteConfig>();
+            dte.environment = Some("certification".to_owned());
+            dte.certificate.password = Some("password".to_owned());
+            dte.dim.auto_send_interchange = false;
+        })
+        .refresh_database()
+        .create()
+}
+
+/// Accepts an envelope and returns how many interchange sends were queued.
+async fn sends_after_acceptance(app: &Application) -> laravel::Result<usize> {
+    certificate_on_disk().await?;
+    let _http = answering(
+        &sii("<ESTADO>EPR</ESTADO><RECHAZADOS>0</RECHAZADOS><REPAROS>0</REPAROS>"),
+        "",
+        serde_json::json!({}),
+    )
+    .await?;
+    let (sent, _) = uploaded("dte", 1, 0).await?;
+    let queue = queue::fake().only::<SendInterchangeEnvelope>();
+
+    poll(app, sent.id).await;
+
+    Ok(queue.pushed::<SendInterchangeEnvelope>().len())
+}
+
+#[laravel::test(app = certification)]
+async fn an_accepted_envelope_is_sent_to_its_receivers(app: Application) -> laravel::Result<()> {
+    assert_eq!(sends_after_acceptance(&app).await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = without_auto_send)]
+async fn the_interchange_mail_can_be_turned_off(app: Application) -> laravel::Result<()> {
+    assert_eq!(sends_after_acceptance(&app).await?, 0);
 
     Ok(())
 }

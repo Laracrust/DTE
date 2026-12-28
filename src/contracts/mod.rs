@@ -4,6 +4,7 @@
 //! [`CertificateResolver`], [`TenantResolver`] and [`DocumentStore`]; replace one with `singleton_as`.
 
 mod certificate;
+mod exchange;
 mod mailbox;
 mod pdf;
 mod resolvers;
@@ -12,6 +13,7 @@ mod store;
 mod token;
 
 pub use certificate::{Certifiable, CertificateResolver};
+pub use exchange::ExchangeDirectory;
 pub use mailbox::{MailboxDriver, MimeMessageParser};
 pub use pdf::PdfRenderer;
 pub use resolvers::{IssuerResolver, SenderResolver, TenantResolver};

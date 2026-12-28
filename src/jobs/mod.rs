@@ -5,12 +5,14 @@ mod poll_dte;
 mod poll_envelope;
 mod poll_iecv;
 mod process_envelope;
+mod send_interchange;
 
 pub use compile_dte::CompileDte;
 pub use poll_dte::PollDte;
 pub use poll_envelope::PollEnvelope;
 pub use poll_iecv::PollIecvTrackIdJob;
 pub use process_envelope::ProcessEnvelope;
+pub use send_interchange::SendInterchangeEnvelope;
 
 use laravel::config::queue::ConnectionConfig;
 use serde_json::{Map, Value};

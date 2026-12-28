@@ -6,7 +6,7 @@ use laravel::queue::{Queueable, job};
 use laravel::time::SignedDuration;
 use serde_json::Value;
 
-use super::{PollDte, tracking_runs_inline, xml_to_json};
+use super::{PollDte, SendInterchangeEnvelope, tracking_runs_inline, xml_to_json};
 use crate::config::DteConfig;
 use crate::encoding::to_latin1;
 use crate::enums::{DteStatus, EnvelopeStatus};
@@ -229,6 +229,17 @@ async fn accept(id: i64, repairs: Option<(Value, String)>) -> laravel::Result<()
         .await?;
 
         EnvelopeAccepted { envelope }.dispatch().await?;
+
+        // Queued after the commit, as jobs dispatched in a transaction are.
+        if laravel::config()
+            .section::<DteConfig>()
+            .dim
+            .auto_send_interchange
+        {
+            SendInterchangeEnvelope { envelope_id: id }
+                .dispatch()
+                .await?;
+        }
 
         Ok(())
     })

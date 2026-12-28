@@ -33,6 +33,7 @@ imap = [
     "dep:rustls",
     "dep:rustls-platform-verifier",
     "dep:tokio-rustls",
+    "dep:tokio",
 ]
 ses = ["laravel-rust/s3", "dep:mail-parser"]
 
@@ -59,6 +60,8 @@ fulgur = { version = "0.45", optional = true }
 mail-parser = { version = "1", optional = true }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
 rustls-platform-verifier = { version = "0.7", optional = true }
+# `TcpStream` for the IMAP driver; already in the tree of the framework.
+tokio = { version = "1", features = ["net"], optional = true }
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"], optional = true }
 
 [dev-dependencies]

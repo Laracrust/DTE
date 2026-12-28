@@ -447,6 +447,14 @@ pub struct AwsSesConfig {
     /// Region, from `AWS_DEFAULT_REGION`.
     #[env("AWS_DEFAULT_REGION", default = "us-east-1")]
     pub region: String,
+    /// Bucket SES stores the mail in.
+    pub bucket: String,
+    /// Where unread mail lands.
+    #[section(default = "emails/unread/".to_owned())]
+    pub prefix: String,
+    /// Where processed mail is moved.
+    #[section(default = "emails/read/".to_owned())]
+    pub read_prefix: String,
 }
 
 /// Microsoft 365 mailbox.
@@ -461,6 +469,8 @@ pub struct MicrosoftConfig {
     /// Tenant, from `MICROSOFT_GRAPH_TENANT_ID`.
     #[env("MICROSOFT_GRAPH_TENANT_ID")]
     pub tenant_id: Option<String>,
+    /// Address of the interchange mailbox; an application-only token cannot read `me`.
+    pub mailbox: Option<String>,
 }
 
 /// Google Workspace mailbox.
@@ -499,6 +509,6 @@ macro_rules! debug_redacted {
 }
 
 debug_redacted!(ImapConfig { host, port, encryption, username } hides { password });
-debug_redacted!(AwsSesConfig { region } hides { key, secret });
-debug_redacted!(MicrosoftConfig { client_id, tenant_id } hides { client_secret });
+debug_redacted!(AwsSesConfig { region, bucket, prefix, read_prefix } hides { key, secret });
+debug_redacted!(MicrosoftConfig { client_id, tenant_id, mailbox } hides { client_secret });
 debug_redacted!(GoogleConfig { client_id } hides { client_secret, refresh_token });

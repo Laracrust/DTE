@@ -59,10 +59,12 @@ pub use builders::{
     ReceiptBuilder,
 };
 pub use certificate::DigitalCertificate;
+pub use claims::{CommercialReceiptBuilder, DteClaimService};
 pub use config::DteConfig;
 pub use contracts::{
-    Certifiable, CertificateResolver, Issuable, IssuerResolver, Itemable, MailboxDriver,
-    MimeMessageParser, PdfRenderer, Receivable, SenderResolver, TenantResolver, TokenProvider,
+    Certifiable, CertificateResolver, ExchangeDirectory, Issuable, IssuerResolver, Itemable,
+    MailboxDriver, MimeMessageParser, PdfRenderer, Receivable, SenderResolver, TenantResolver,
+    TokenProvider,
 };
 pub use contracts::{DocumentStore, NewDocument};
 pub use data::{
@@ -81,10 +83,16 @@ pub use envelopes::{
 };
 pub use error::DteError;
 pub use iecv::{IecvBook, IecvPurchaseData};
-pub use jobs::{CompileDte, PollDte, PollEnvelope, PollIecvTrackIdJob, ProcessEnvelope};
+pub use inbound::{DteAuthenticityVerifier, process_inbound};
+pub use jobs::{
+    CompileDte, PollDte, PollEnvelope, PollIecvTrackIdJob, ProcessEnvelope, SendInterchangeEnvelope,
+};
 pub use laracrust_rut::Rut;
 pub use lifecycle::compile;
+pub use mail::{InterchangeEnvelopeMail, RespuestaDteMail};
+pub use mailbox::{RutEmailResolver, XmlExtractor};
 #[cfg(feature = "pdf")]
 pub use pdf::FulgurRenderer;
 pub use pdf::PdfBuilder;
 pub use provider::DteServiceProvider;
+pub use rcv::{RcvReport, sync_rcv};

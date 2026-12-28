@@ -295,6 +295,22 @@ pub enum DteError {
     #[status(500)]
     UnknownDocumentType(u8),
 
+    /// The interchange mailbox could not be read. The message never carries a credential.
+    #[error("{0}")]
+    Mailbox(String),
+
+    /// An interchange message was refused.
+    #[error("Inbound message refused: {0}")]
+    Inbound(String),
+
+    /// A received document cannot be answered.
+    #[error("{0}")]
+    Claim(String),
+
+    /// The RCV register cannot be synchronized.
+    #[error("{0}")]
+    Rcv(String),
+
     /// No PDF renderer: the `pdf` feature is off and the application bound none.
     #[error("PDF rendering is unavailable: enable the `pdf` feature or bind a `PdfRenderer`.")]
     #[status(500)]
