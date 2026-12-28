@@ -29,12 +29,12 @@ async fn invoice() -> laravel::Result<()> {
 }
 ```
 
-> [!CAUTION]
+> [!IMPORTANT]
 >
-> **This version has not been certified with SII.** It reproduces byte for byte the XML of
-> [Laragear DTE](https://github.com/Laragear/Dte) for a fixed set of cases, and its tests never
-> contact an SII server. Run the whole [certification process](CERTIFICATION.md) before you issue
-> real documents.
+> The XML follows the one of [Laragear DTE](https://github.com/Laragear/Dte), which passes the SII
+> certification. SII certifies each issuer, not the library: complete the
+> [certification process](CERTIFICATION.md) with your own company, certificate and CAF files, and
+> make sure the values you put in each document are correct.
 
 > [!WARNING]
 >

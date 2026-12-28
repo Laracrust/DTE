@@ -106,6 +106,22 @@ fn every_golden_has_its_code_words_patterns_and_bitmap() {
 }
 
 #[test]
+fn a_signed_document_draws_the_stamp_image_of_php() {
+    let read = |file| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/static");
+        fs::read(path.join(file)).unwrap()
+    };
+    let xml = from_latin1(&read("dte-33-1-signed.xml"));
+    // The sample carries a DTD, which the package refuses.
+    let (_, body) = xml.split_once("]>").unwrap();
+    let ted = extract_ted(body).unwrap();
+    let barcode = Pdf417Encoder::default().encode(&ted).unwrap();
+    let png = Pdf417Renderer::default().render(&barcode).unwrap();
+
+    assert!(bitmap(&png) == bitmap(&read("ted.png")));
+}
+
+#[test]
 fn the_extracted_ted_is_the_php_one_in_latin1() {
     // The `ted_accents_utf8` golden records a PHP bug; the package emits that text as ISO-8859-1.
     for (document, data) in [
