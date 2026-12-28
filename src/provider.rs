@@ -14,8 +14,11 @@ use crate::commands::check_cafs::CheckCafs;
 use crate::commands::make_fake_caf::MakeFakeCaf;
 use crate::commands::make_fake_cert::MakeFakeCertificate;
 use crate::config::DteConfig;
-use crate::contracts::{CertificateResolver, IssuerResolver, SenderResolver, TenantResolver};
+use crate::contracts::{
+    CertificateResolver, IssuerResolver, SenderResolver, TenantResolver, TokenProvider,
+};
 use crate::data::IssuerData;
+use crate::gateways::TokenAuthenticator;
 use crate::xml::XsdValidator;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -52,6 +55,7 @@ impl ServiceProvider for DteServiceProvider {
         app.singleton_as(async |_app| {
             Ok(Arc::new(DiskCertificateResolver) as Arc<dyn CertificateResolver>)
         });
+        app.singleton_as(async |_app| Ok(Arc::new(TokenAuthenticator) as Arc<dyn TokenProvider>));
         app.singleton(async |_app| {
             let config = laravel::config();
             let path = &config.section::<DteConfig>().validation.xsd_path;

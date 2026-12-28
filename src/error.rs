@@ -113,6 +113,31 @@ pub enum DteError {
     #[status(502)]
     TokenInvalid(String),
 
+    /// A request to SII failed or its answer cannot be read.
+    #[error("{0}")]
+    #[status(502)]
+    SiiRequest(String),
+
+    /// SII refused an uploaded file.
+    #[error("SII Upload rejected the envelope: {0}")]
+    #[status(502)]
+    UploadRejected(String),
+
+    /// The environment has no SII address for the call.
+    #[error("{0}")]
+    #[status(500)]
+    NoSiiEndpoint(String),
+
+    /// The configured token lifetime is above what SII gives a token.
+    #[error("{service} token TTL must not exceed 3600 seconds (SII token lifetime). Got: {ttl}")]
+    #[status(500)]
+    TokenTtl {
+        /// `SOAP` or `REST`.
+        service: String,
+        /// The configured seconds.
+        ttl: u64,
+    },
+
     /// The documents of an envelope were claimed by someone else. PHP `PackClaimException`.
     #[error("{0}")]
     #[status(409)]
