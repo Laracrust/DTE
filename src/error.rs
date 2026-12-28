@@ -122,6 +122,26 @@ pub enum DteError {
     #[error("{0}")]
     #[status(422)]
     InvalidTed(String),
+
+    /// A final SII status never changes. PHP `LogicException`.
+    #[error("A terminal SII status cannot transition to another state.")]
+    #[status(409)]
+    TerminalStatus,
+
+    /// Only drafts can be edited.
+    #[error("Only draft documents can be modified.")]
+    #[status(409)]
+    NotDraft,
+
+    /// The document has no payload row to work with.
+    #[error("The DTE has no payload to calculate totals from.")]
+    #[status(500)]
+    MissingPayload,
+
+    /// A stored document type code is not one SII defines.
+    #[error("Unknown document type code [{0}].")]
+    #[status(500)]
+    UnknownDocumentType(u8),
 }
 
 impl DteError {

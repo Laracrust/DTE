@@ -15,6 +15,8 @@ use crate::contracts::{CertificateResolver, IssuerResolver, SenderResolver, Tena
 use crate::data::IssuerData;
 use crate::xml::XsdValidator;
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 /// Adds the [`DteConfig`] section, the translations and the default resolvers.
 ///
 /// ```no_run
@@ -33,9 +35,10 @@ impl ServiceProvider for DteServiceProvider {
         config.set(DteConfig::from_env(env));
     }
 
-    /// Adds the translations, the default resolvers and the [`XsdValidator`].
+    /// Adds the translations, migrations, the default resolvers and the [`XsdValidator`].
     fn register(&self, app: &mut Registrar) {
         app.translations(laravel::embed!("resources/lang"));
+        app.migrations().add(migrations());
 
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn IssuerResolver>));
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn SenderResolver>));
