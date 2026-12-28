@@ -1,5 +1,6 @@
 //! An issued document and its lifecycle.
 
+mod cession;
 mod corrections;
 mod replication;
 mod retry;

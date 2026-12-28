@@ -16,9 +16,11 @@ use crate::commands::make_fake_caf::MakeFakeCaf;
 use crate::commands::make_fake_cert::MakeFakeCertificate;
 use crate::commands::pack_manual::PackManual;
 use crate::commands::pack_ready::PackReady;
+use crate::commands::poll_iecv::PollIecvStatusCommand;
 use crate::commands::poll_track_status::PollTrackStatus;
 use crate::commands::process_envelope::ProcessEnvelopeCommand;
 use crate::commands::purge::PurgeCommand;
+use crate::commands::send_iecv::SendIecvCommand;
 use crate::config::DteConfig;
 use crate::contracts::{
     CertificateResolver, DocumentStore, IssuerResolver, SenderResolver, TenantResolver,
@@ -62,6 +64,8 @@ impl ServiceProvider for DteServiceProvider {
         app.commands().add::<PackReady>();
         app.commands().add::<PollTrackStatus>();
         app.commands().add::<ProcessEnvelopeCommand>();
+        app.commands().add::<SendIecvCommand>();
+        app.commands().add::<PollIecvStatusCommand>();
 
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn IssuerResolver>));
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn SenderResolver>));

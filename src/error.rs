@@ -143,6 +143,11 @@ pub enum DteError {
     #[status(409)]
     PackClaim(String),
 
+    /// The period or a document was already filed in a book. PHP `LogicException`.
+    #[error("{0}")]
+    #[status(409)]
+    BookFiled(String),
+
     /// A PDF417 setting is out of range, or the image cannot be written.
     #[error("{0}")]
     #[status(500)]
