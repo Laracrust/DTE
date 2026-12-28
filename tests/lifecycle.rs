@@ -165,19 +165,24 @@ async fn sending_refuses_what_it_should_and_leaves_the_document_alone(
     let error = draft.send().await.unwrap_err();
     assert_eq!(error_of(&error), &DteError::DraftNotSendable(draft.id));
 
-    // Envelopes are not written yet: the claim rolls back and the document stays compiled.
-    for error in [
-        builder().send().await.unwrap_err(),
-        builder().send_sync().await.unwrap_err(),
-    ] {
-        assert_eq!(error_of(&error), &DteError::EnvelopesUnavailable);
-    }
-
+    builder().build_sync().await?;
     let compiled = SiiDte::query()
         .filter(SiiDte::where_status(DteStatus::Outbox))
         .first_or_fail()
         .await?;
     assert_eq!(compiled.sii_dte_envelope_id, None);
+
+    // Tests never reach SII: the upload answers a fake track id.
+    let envelope = compiled.send_sync().await?;
+    assert_eq!(envelope.status, laracrust_dte::EnvelopeStatus::Uploaded);
+    assert_eq!(stored(compiled.id).await?.status, DteStatus::Sent);
+
+    let queue = queue::fake();
+    let queued = builder().send().await?;
+    assert_eq!(queued.status, laracrust_dte::EnvelopeStatus::Pending);
+    queue.assert_pushed::<laracrust_dte::jobs::ProcessEnvelope>();
+
+    let compiled = builder().build_sync().await?;
 
     let mut rejected = compiled;
     rejected.transition_to(DteStatus::Rejected).await?;

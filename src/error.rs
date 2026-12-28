@@ -275,10 +275,10 @@ pub enum DteError {
     #[status(404)]
     MissingXml,
 
-    /// Envelopes are not available in this version yet.
-    #[error("Envelopes are not available yet: the document was not sent.")]
-    #[status(501)]
-    EnvelopesUnavailable,
+    /// An envelope or its documents can't go through the step asked for. PHP `LogicException`.
+    #[error("{0}")]
+    #[status(409)]
+    Envelope(String),
 
     /// Purging is refused outside local and certification.
     #[error("Purging is not permitted in the [{0}] environment.")]
