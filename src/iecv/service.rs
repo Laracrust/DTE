@@ -5,8 +5,8 @@ use laravel::db::Condition;
 use laravel::model::{create, update};
 use laravel::time::civil::Date;
 
+use super::IecvBook;
 use super::xml::{Cover, IecvPurchaseData, SalesLine, purchases, sales};
-use super::{IecvBook, off_task};
 use crate::config::DteConfig;
 use crate::contracts::{CertificateResolver, IssuerResolver, SenderResolver};
 use crate::encoding::format_sii_timestamp;
@@ -426,7 +426,7 @@ async fn file(
 
         let (issuer, sender) = (book.issuer.clone(), book.sender.clone());
 
-        off_task(move || async move { IecvGateway.upload(&issuer, &sender, &xml).await }).await
+        IecvGateway.upload(&issuer, &sender, &xml).await
     }
     .await;
     let track_id = match uploaded {

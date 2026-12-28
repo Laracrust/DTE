@@ -77,11 +77,13 @@ pub(super) async fn post_file(
         ("dvCompany", issuer.vd.clone()),
     ];
 
-    with_soap_token(issuer, async |token: Token| {
+    let (url, contents, fields) = (url.as_str(), &contents, &fields);
+
+    with_soap_token(issuer, |token: Token| async move {
         let response = send_retrying(delays, || {
-            prepare(client::post(url.as_str()), Some(&token))
+            prepare(client::post(url), Some(&token))
                 .timeout(Duration::from_secs(60))
-                .form(&fields)
+                .form(fields)
                 .attach(
                     "archivo",
                     Attachment::from_data(contents.clone(), file_name).mime("text/xml"),

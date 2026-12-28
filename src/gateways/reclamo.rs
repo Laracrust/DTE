@@ -202,8 +202,10 @@ impl ReclamoGateway {
             action,
         );
 
-        with_soap_token(&document.receiver, async |token: Token| {
-            let reply = post(url, envelope.clone(), operation, Some(&token)).await?;
+        let envelope = envelope.as_str();
+
+        with_soap_token(&document.receiver, |token: Token| async move {
+            let reply = post(url, envelope.to_owned(), operation, Some(&token)).await?;
             let rejected = reply
                 .find_by_name("codResp")
                 .into_iter()

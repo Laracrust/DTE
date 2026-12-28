@@ -1,18 +1,17 @@
 //! Asking SII how a book went.
 
-use laravel::config::queue::ConnectionConfig;
 use laravel::db::{self, Json};
 use laravel::model::update;
 use laravel::queue::{Queueable, job};
 use laravel::time::ToSpan;
 use serde_json::Value;
 
+use super::tracking_runs_inline;
 use crate::config::DteConfig;
 use crate::data::IecvTrackStatus;
 use crate::enums::IecvStatus;
 use crate::events::{IecvAccepted, IecvRejected};
 use crate::gateways::IecvGateway;
-use crate::iecv::off_task;
 use crate::models::SiiIecv;
 
 /// Seconds before asking again about a book in process: the floor SII sets for files of 30 KB and
@@ -65,11 +64,7 @@ impl PollIecvTrackIdJob {
         }
 
         let track_id = book.track_id.clone().unwrap_or_default();
-        let status = {
-            let queried = book.clone();
-            off_task(move || async move { IecvGateway.status(&queried).await }).await
-        }
-        .inspect_err(|error| {
+        let status = IecvGateway.status(&book).await.inspect_err(|error| {
             tracing::error!(%error, "Failed to poll TrackID {track_id}.");
         })?;
 
@@ -147,18 +142,6 @@ async fn decide(book_id: i64, status: IecvTrackStatus) -> laravel::Result<()> {
     .await
 }
 
-/// Whether the tracking queue runs jobs as they are dispatched.
-fn runs_inline() -> bool {
-    let config = laravel::config();
-    let target = &config.section::<DteConfig>().queue.track;
-    let name = target.connection.as_ref().unwrap_or(&config.queue.default);
-
-    matches!(
-        config.queue.connections.get(name),
-        Some(ConnectionConfig::Sync)
-    )
-}
-
 /// Postpones a book in process and queues the next poll.
 async fn reschedule(book_id: i64) -> laravel::Result<()> {
     let due = laravel::now().timestamp() + PROCESSING_DELAY.seconds();
@@ -172,7 +155,7 @@ async fn reschedule(book_id: i64) -> laravel::Result<()> {
     .await?;
 
     // A `sync` queue ignores delays and would ask again at once, forever: the command polls then.
-    if moved > 0 && !runs_inline() {
+    if moved > 0 && !tracking_runs_inline() {
         PollIecvTrackIdJob::queue(book_id, PROCESSING_DELAY).await?;
     }
 

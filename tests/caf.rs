@@ -23,12 +23,15 @@ fn app() -> Application {
 }
 
 /// An application on a file database with ten connections, so that allocations really overlap.
+///
+/// The file is in the temporary directory, usually held in memory: turning a new database into WAL
+/// mode flushes it to disk before `synchronous=off` applies, and on a disk busy with builds that
+/// flush outlasted the 30 seconds a connection may take to open.
 fn concurrent_app() -> Application {
-    let path = format!(
-        "{}/caf-concurrency-{}.sqlite",
-        env!("CARGO_TARGET_TMPDIR"),
-        std::process::id()
-    );
+    let path = std::env::temp_dir()
+        .join(format!("dte-caf-concurrency-{}.sqlite", std::process::id()))
+        .display()
+        .to_string();
 
     for suffix in ["", "-wal", "-shm"] {
         let _ = std::fs::remove_file(format!("{path}{suffix}"));

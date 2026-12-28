@@ -113,10 +113,12 @@ impl BoletaRestGateway {
             ("dvCompany", envelope.issuer.vd.clone()),
         ];
 
-        with_rest_token(&envelope.issuer, async |token: Token| {
-            let response = prepare(client::post(url.as_str()), Some(&token))
+        let (url, contents, fields) = (url.as_str(), &contents, &fields);
+
+        with_rest_token(&envelope.issuer, |token: Token| async move {
+            let response = prepare(client::post(url), Some(&token))
                 .timeout(Duration::from_secs(60))
-                .form(&fields)
+                .form(fields)
                 .attach(
                     "archivo",
                     Attachment::from_data(contents.clone(), "envio.xml").mime("application/xml"),
@@ -170,8 +172,10 @@ impl BoletaRestGateway {
             envelope.issuer.num, envelope.issuer.vd
         );
 
-        with_rest_token(&envelope.issuer, async |token: Token| {
-            let response = prepare(client::get(url.as_str()), Some(&token))
+        let url = url.as_str();
+
+        with_rest_token(&envelope.issuer, |token: Token| async move {
+            let response = prepare(client::get(url), Some(&token))
                 .await
                 .map_err(|error| connection_failed(&error))?;
 
@@ -220,9 +224,11 @@ impl BoletaRestGateway {
             ("fechaEmision", issued_on.strftime("%d-%m-%Y").to_string()),
         ];
 
-        with_rest_token(&dte.issuer, async |token: Token| {
-            let response = prepare(client::get(url.as_str()), Some(&token))
-                .query(&parameters)
+        let (url, parameters) = (url.as_str(), &parameters);
+
+        with_rest_token(&dte.issuer, |token: Token| async move {
+            let response = prepare(client::get(url), Some(&token))
+                .query(parameters)
                 .await
                 .map_err(|error| connection_failed(&error))?;
 

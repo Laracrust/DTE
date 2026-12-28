@@ -29,6 +29,24 @@ fn certification() -> Application {
         .create()
 }
 
+/// Keeps pushed polls queued: a `sync` queue would be left to the poll command.
+fn queued() -> Application {
+    crate::common::configure()
+        .with_config(|config, _| {
+            let dte = config.section_mut::<DteConfig>();
+            dte.environment = Some("certification".to_owned());
+            dte.certificate.password = Some("password".to_owned());
+            dte.polling.delay_under_30kb = 30;
+        })
+        .refresh_database()
+        .with_envs([
+            ("DATABASE_URL", "sqlite::memory:"),
+            ("DB_MAX_CONNECTIONS", "1"),
+            ("QUEUE_CONNECTION", "discard"),
+        ])
+        .create()
+}
+
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -216,7 +234,7 @@ async fn a_rejected_envelope_frees_or_rejects_its_documents(
     Ok(())
 }
 
-#[laravel::test(app = certification)]
+#[laravel::test(app = queued)]
 async fn a_processing_envelope_is_asked_again_later(app: Application) -> laravel::Result<()> {
     app.travel_to(laravel::now().timestamp());
     certificate_on_disk().await?;
@@ -278,6 +296,49 @@ async fn receipt_envelopes_follow_the_rest_answer(app: Application) -> laravel::
 }
 
 #[laravel::test(app = certification)]
+async fn a_sync_queue_leaves_a_busy_envelope_to_the_command(
+    app: Application,
+) -> laravel::Result<()> {
+    certificate_on_disk().await?;
+    let _http = answering(&sii("<ESTADO>PRD</ESTADO>"), "", serde_json::json!({})).await?;
+    let (sent, _) = uploaded("dte", 1, 0).await?;
+
+    // A poll that queued itself again would overflow the stack here.
+    PollEnvelope {
+        envelope_id: sent.id,
+    }
+    .dispatch()
+    .await?;
+
+    let polled = envelope(sent.id).await?;
+    assert_eq!(polled.status, EnvelopeStatus::Uploaded);
+    assert!(polled.poll_at > Some(laravel::now().timestamp()));
+
+    poll(&app, sent.id).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = certification)]
+async fn a_sync_queue_asks_an_undecided_document_once(_app: Application) -> laravel::Result<()> {
+    certificate_on_disk().await?;
+    let http = answering("", &sii("<ESTADO>UNKNOWN</ESTADO>"), serde_json::json!({})).await?;
+    let (_, dtes) = uploaded("dte", 1, 0).await?;
+    let mut sent = dtes[0].clone();
+    model::update!(sent {
+        issued_on: Some("2026-08-06".parse::<laravel::time::civil::Date>()?)
+    })
+    .await?;
+
+    PollDte { dte_id: sent.id }.dispatch().await?;
+
+    assert_eq!(dte(sent.id).await?.status, DteStatus::Sent);
+    http.assert_sent(|request| request.url().ends_with("QueryEstDte.jws"));
+
+    Ok(())
+}
+
+#[laravel::test(app = queued)]
 async fn a_busy_receipt_envelope_waits_what_sii_asks(app: Application) -> laravel::Result<()> {
     certificate_on_disk().await?;
     let _http = answering("", "", serde_json::json!({ "estado": "SOK" })).await?;

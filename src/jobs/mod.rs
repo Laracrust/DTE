@@ -12,55 +12,26 @@ pub use poll_envelope::PollEnvelope;
 pub use poll_iecv::PollIecvTrackIdJob;
 pub use process_envelope::ProcessEnvelope;
 
-use std::future::Future;
-use std::pin::pin;
-use std::sync::Arc;
-use std::task::{Context, Poll, Wake, Waker};
-use std::thread::{self, Thread};
-
-use laravel::task;
+use laravel::config::queue::ConnectionConfig;
 use serde_json::{Map, Value};
 
+use crate::config::DteConfig;
 use crate::error::DteError;
 use crate::xml::{NodeId, XmlDocument};
 
-/// Runs a gateway call on a blocking thread, so that jobs and commands stay `Send`.
+/// Whether the tracking queue runs jobs as they are dispatched.
 ///
-/// shortcut: the gateways' futures can't be proven `Send` (their async closures hit a compiler
-/// limit), so they are driven where `Send` is not asked; call them directly once they are.
-///
-/// # Errors
-///
-/// Returns the failure of `call`, or of the thread running it.
-pub(crate) async fn off_task<T, F>(call: impl FnOnce() -> F + Send + 'static) -> laravel::Result<T>
-where
-    T: Send + 'static,
-    F: Future<Output = laravel::Result<T>>,
-{
-    task::spawn_blocking(move || block_on(call())).await?
-}
+/// Such a `sync` queue ignores delays, so a poll that queued itself again would recurse forever:
+/// it is left to the poll command instead.
+fn tracking_runs_inline() -> bool {
+    let config = laravel::config();
+    let target = &config.section::<DteConfig>().queue.track;
+    let name = target.connection.as_ref().unwrap_or(&config.queue.default);
 
-/// Polls `future` on this thread until it is ready.
-fn block_on<F: Future>(future: F) -> F::Output {
-    let waker = Waker::from(Arc::new(Unpark(thread::current())));
-    let mut context = Context::from_waker(&waker);
-    let mut future = pin!(future);
-
-    loop {
-        match future.as_mut().poll(&mut context) {
-            Poll::Ready(output) => return output,
-            Poll::Pending => thread::park(),
-        }
-    }
-}
-
-/// Wakes the thread of [`block_on`].
-struct Unpark(Thread);
-
-impl Wake for Unpark {
-    fn wake(self: Arc<Self>) {
-        self.0.unpark();
-    }
+    matches!(
+        config.queue.connections.get(name),
+        Some(ConnectionConfig::Sync)
+    )
 }
 
 /// SII's XML answer as JSON, the form repairs are stored in: element names without prefix, text

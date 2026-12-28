@@ -6,7 +6,7 @@ use laravel::queue::{Queueable, job};
 use laravel::time::SignedDuration;
 use serde_json::Value;
 
-use super::{PollDte, off_task, xml_to_json};
+use super::{PollDte, tracking_runs_inline, xml_to_json};
 use crate::config::DteConfig;
 use crate::encoding::to_latin1;
 use crate::enums::{DteStatus, EnvelopeStatus};
@@ -67,9 +67,7 @@ async fn fresh(id: i64) -> laravel::Result<SiiDteEnvelope> {
 /// Asks the gateway of the envelope's family and acts on the answer.
 async fn poll(envelope: SiiDteEnvelope) -> laravel::Result<()> {
     if envelope.is_receipt() {
-        let queried = envelope.clone();
-        let status =
-            off_task(move || async move { BoletaRestGateway.track_status(&queried).await }).await?;
+        let status = BoletaRestGateway.track_status(&envelope).await?;
 
         if status.is_processed() {
             let raw = status.raw;
@@ -102,11 +100,10 @@ async fn poll(envelope: SiiDteEnvelope) -> laravel::Result<()> {
         return Ok(());
     }
 
-    let track_id = envelope.track_id.clone().unwrap_or_default();
-    let issuer = envelope.issuer.clone();
-    let xml =
-        off_task(move || async move { SoapGateway.envelope_status(&issuer, &track_id).await })
-            .await?;
+    let track_id = envelope.track_id.as_deref().unwrap_or_default();
+    let xml = SoapGateway
+        .envelope_status(&envelope.issuer, track_id)
+        .await?;
     let has = |code: &str| xml.contains(&format!("<ESTADO>{code}</ESTADO>"));
 
     if has("EPR") {
@@ -300,6 +297,11 @@ async fn wait(mut envelope: SiiDteEnvelope, retry_after: u64) -> laravel::Result
         poll_at: Some(laravel::now().timestamp() + delay)
     })
     .await?;
+
+    // A `sync` queue ignores delays and would ask again at once, forever: the command polls then.
+    if tracking_runs_inline() {
+        return Ok(());
+    }
 
     let config = laravel::config();
     let target = &config.section::<DteConfig>().queue.track;

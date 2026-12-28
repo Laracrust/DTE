@@ -10,7 +10,6 @@ use crate::enums::{DteStatus, EnvelopeStatus};
 use crate::error::DteError;
 use crate::events::{EnvelopeSending, EnvelopeSent};
 use crate::gateways::{BoletaRestGateway, UploadGateway};
-use crate::jobs::off_task;
 use crate::models::{DteFailure, SiiDte, SiiDteEnvelope, SiiDteEnvelopePayload};
 
 /// Minutes after which an unfinished step is taken as crashed.
@@ -165,14 +164,11 @@ pub async fn reclaim_stale() -> laravel::Result<(u64, usize)> {
 
 /// Uploads with the gateway of the envelope's family.
 async fn upload(envelope: SiiDteEnvelope, xml: String) -> laravel::Result<String> {
-    off_task(move || async move {
-        if envelope.is_receipt() {
-            BoletaRestGateway.upload(&envelope, &xml).await
-        } else {
-            UploadGateway.upload(&envelope, &xml).await
-        }
-    })
-    .await
+    if envelope.is_receipt() {
+        BoletaRestGateway.upload(&envelope, &xml).await
+    } else {
+        UploadGateway.upload(&envelope, &xml).await
+    }
 }
 
 /// The stored envelope, read from the write connection.

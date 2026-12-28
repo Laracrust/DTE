@@ -33,6 +33,7 @@ use crate::contracts::TokenProvider;
 use crate::data::Token;
 use crate::enums::DteEnvironment;
 use crate::error::DteError;
+use crate::models::{SiiDte, SiiDteEnvelope, SiiIecv, SiiInboundDocument};
 
 /// Status codes with which SII says a token is inactive or invalid.
 const INVALID_TOKEN_CODES: [&str; 3] = ["001", "002", "003"];
@@ -106,10 +107,10 @@ fn is_token_invalid(error: &laravel::Error) -> bool {
 /// # Errors
 ///
 /// Returns the failure of authenticating or of `request`.
-async fn with_soap_token<T>(
-    issuer: &Rut,
-    request: impl AsyncFn(Token) -> laravel::Result<T>,
-) -> laravel::Result<T> {
+async fn with_soap_token<T, F>(issuer: &Rut, request: impl Fn(Token) -> F) -> laravel::Result<T>
+where
+    F: Future<Output = laravel::Result<T>>,
+{
     let tokens = laravel::resolve::<dyn TokenProvider>().await?;
 
     match request(tokens.token(issuer, None).await?).await {
@@ -125,10 +126,10 @@ async fn with_soap_token<T>(
 /// # Errors
 ///
 /// Returns the failure of authenticating or of `request`.
-async fn with_rest_token<T>(
-    issuer: &Rut,
-    request: impl AsyncFn(Token) -> laravel::Result<T>,
-) -> laravel::Result<T> {
+async fn with_rest_token<T, F>(issuer: &Rut, request: impl Fn(Token) -> F) -> laravel::Result<T>
+where
+    F: Future<Output = laravel::Result<T>>,
+{
     match request(TokenAuthenticator.rest_token(issuer, None).await?).await {
         Err(error) if is_token_invalid(&error) => {
             request(TokenAuthenticator.refresh_rest(issuer, None).await?).await
@@ -153,3 +154,30 @@ async fn certificate_of(issuer: &Rut) -> laravel::Result<crate::certificate::Dig
         .into()
     })
 }
+
+/// Jobs and commands await the gateways inside `Send` futures, so these must stay `Send`; an
+/// async closure in a token wrapper breaks this.
+const _: () = {
+    fn send<T: Send>(_: T) {}
+
+    #[allow(dead_code)]
+    fn gateway_futures(
+        rut: &Rut,
+        dte: &SiiDte,
+        envelope: &SiiDteEnvelope,
+        book: &SiiIecv,
+        document: &SiiInboundDocument,
+        text: &str,
+    ) {
+        send(SoapGateway.envelope_status(rut, text));
+        send(SoapGateway.document_status(dte));
+        send(UploadGateway.upload(envelope, text));
+        send(BoletaRestGateway.upload(envelope, text));
+        send(BoletaRestGateway.track_status(envelope));
+        send(BoletaRestGateway.document_status(dte));
+        send(IecvGateway.upload(rut, rut, text));
+        send(IecvGateway.status(book));
+        send(ReclamoGateway.accept(document));
+        send(ReclamoGateway.history(document));
+    }
+};

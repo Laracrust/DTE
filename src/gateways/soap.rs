@@ -183,7 +183,7 @@ async fn query(
         DteError::NoSiiEndpoint("Cannot resolve the WSDL URL without a SOAP base URL.".to_owned())
     })?;
 
-    with_soap_token(owner, async |token: Token| {
+    with_soap_token(owner, |token: Token| async move {
         let mut parts = parts.to_vec();
         parts.push(("Token", &token.value));
 

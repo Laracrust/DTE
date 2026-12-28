@@ -4,8 +4,6 @@ use laravel::db::Json;
 use laravel::model::update;
 use laravel::queue::{Queueable, job};
 
-use super::off_task;
-
 use crate::enums::DteStatus;
 use crate::events::{DteAccepted, DteRejected};
 use crate::gateways::{BoletaRestGateway, SoapGateway};
@@ -51,10 +49,7 @@ async fn poll(mut dte: SiiDte) -> laravel::Result<()> {
     let receipt = dte.dte_type()?.is_receipt();
     // Whether accepted, `None` while SII has no verdict.
     let (verdict, raw) = if receipt {
-        let queried = dte.clone();
-        let status =
-            off_task(move || async move { BoletaRestGateway.document_status(&queried).await })
-                .await?;
+        let status = BoletaRestGateway.document_status(&dte).await?;
         let verdict = match status["estado"].as_str() {
             Some("DOK") => Some(true),
             Some("RCH") => Some(false),
@@ -71,9 +66,7 @@ async fn poll(mut dte: SiiDte) -> laravel::Result<()> {
 
         (verdict, raw)
     } else {
-        let queried = dte.clone();
-        let xml =
-            off_task(move || async move { SoapGateway.document_status(&queried).await }).await?;
+        let xml = SoapGateway.document_status(&dte).await?;
         let has = |code: &str| xml.contains(&format!("<ESTADO>{code}</ESTADO>"));
         let verdict = if has("DOK") {
             Some(true)
