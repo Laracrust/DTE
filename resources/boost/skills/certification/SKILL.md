@@ -9,4 +9,4 @@ Follow [CERTIFICATION.md](https://github.com/Laracrust/DTE/blob/0.x/CERTIFICATIO
 - `for_test_case("NNNNNNN-N")` on each test set document.
 - Books with `IecvBook`, mail with `dte:fetch-mailbox --sender=sii_dte_intercambio@sii.cl`, PDFs with `dte.pdf()`.
 - Purge before switching to `production`, where `dte:purge` is refused.
-- The crate has not been certified with SII: verify every SII answer and report rejections.
+- SII certifies each issuer, not the crate: every company runs this process with its own data. Verify every SII answer.

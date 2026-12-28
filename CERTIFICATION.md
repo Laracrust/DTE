@@ -2,7 +2,7 @@
 
 > [!CAUTION]
 >
-> Certification and production need a **real digital certificate**, [bought separately](https://www.sii.cl/servicios_online/1039-certificado_digital-1182.html). **This crate has not been certified with SII yet**: you are the first to run it against SII's servers. Keep the XML you send and check what SII answers.
+> Certification and production need a **real digital certificate**, [bought separately](https://www.sii.cl/servicios_online/1039-certificado_digital-1182.html). SII certifies each issuer, so run this process with your own company. Keep the XML you send and check what SII answers.
 
 Certification has no API of its own: you build documents, envelopes, books and PDFs as in production, with the environment pointing at SII's test servers. Each phase must pass on the SII website before the next one:
 

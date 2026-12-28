@@ -6,5 +6,5 @@
 - Schedule `dte:check-cafs`, `dte:pack-ready`, `dte:poll-track-status`, `dte:fetch-mailbox` and `dte:reject-phantom-invoices` with `without_overlapping()`.
 - Never edit or delete an issued document's row to fix it: issue a credit note (`annul`, `amend`, `discount`) or debit note (`surcharge`). Keep XML for 6 years.
 - Never commit `.p12` files or CAF XML, and never log them.
-- Never call SII hosts from tests; in `testing` and `local` uploads are faked. The crate is not certified with SII: say so if the developer assumes it is.
+- Never call SII hosts from tests; in `testing` and `local` uploads are faked. SII certifies each issuer, not the crate: say so if the developer assumes their company is already certified.
 - Activate the `laracrust-dte-setup`, `laracrust-dte-build`, `laracrust-dte-pdf`, `laracrust-dte-testing` or `laracrust-dte-certification` skill for those tasks.
