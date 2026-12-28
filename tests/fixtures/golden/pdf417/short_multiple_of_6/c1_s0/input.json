@@ -1,0 +1,11 @@
+{
+    "data": "data.bin",
+    "source": "literal, length divisible by 6 (byte switch 924)",
+    "columns": 1,
+    "security_level": 0,
+    "scale": 3,
+    "ratio": 3,
+    "padding": 20,
+    "width": 298,
+    "height": 166
+}

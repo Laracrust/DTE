@@ -1,0 +1,13 @@
+{
+    "document": {
+        "document_type": 33,
+        "folio": 1,
+        "issued_on": "2020-09-27",
+        "issuer_rut": "11111111-1",
+        "receiver_rut": "77777777-7",
+        "amount_total": 119000
+    },
+    "signer_rut": "77777777-7",
+    "location": "Bodega Central, Ñuñoa",
+    "signed_at": "2020-09-27T18:37:31"
+}

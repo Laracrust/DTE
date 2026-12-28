@@ -1,0 +1,6 @@
+<root xmlns="urn:a" xmlns:b="urn:b" xmlns:z="urn:z" attr="tab&#x9;nl&#xA;cr&#xD;&quot;&amp;&lt;>" z:late="1">
+  <b:child a="1" b="2">&lt;cdata&gt; &amp; </b:child>
+  <empty></empty>
+  
+  <text>ñ é € &gt; " ' &#xD;</text>
+</root>

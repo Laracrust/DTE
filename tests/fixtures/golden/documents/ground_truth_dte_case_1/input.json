@@ -1,0 +1,50 @@
+{
+    "builder": "invoice",
+    "issued_on": "2020-09-27T18:37:31",
+    "issuer": {
+        "rut": "111111111",
+        "name": "EJEMPLO S.A.",
+        "activity": "Insumos de Computacion",
+        "activity_code": "31341",
+        "address": "Teatinos 120, Piso 4",
+        "commune": "Santiago",
+        "resolution_date": "2020-07-31",
+        "resolution_number": 0,
+        "city": null,
+        "telephone": null,
+        "email": null,
+        "branch": null
+    },
+    "receiver": {
+        "rut": "777777777",
+        "name": "EMPRESA  LTDA",
+        "activity": "COMPUTACION",
+        "email": null,
+        "address": "SAN DIEGO 2222",
+        "commune": "LA FLORIDA",
+        "city": null
+    },
+    "items": [
+        {
+            "name": "Parlantes Multimedia 180W.",
+            "unit_price": 4500.0,
+            "quantity": 20.0,
+            "discount_percentage": 0.0,
+            "exempt": false
+        },
+        {
+            "name": "Mouse Inalambrico PS/2",
+            "unit_price": 5000.0,
+            "quantity": 1.0,
+            "discount_percentage": 0.0,
+            "exempt": false
+        },
+        {
+            "name": "Caja de Diskettes 10 Unidades",
+            "unit_price": 1000.0,
+            "quantity": 5.0,
+            "discount_percentage": 0.0,
+            "exempt": false
+        }
+    ]
+}

@@ -1,0 +1,1 @@
+<b:child xmlns="urn:a" xmlns:b="urn:b" xmlns:z="urn:z" a="1" b="2">&lt;cdata&gt; &amp; </b:child>

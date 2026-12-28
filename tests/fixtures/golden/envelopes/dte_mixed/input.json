@@ -1,0 +1,44 @@
+{
+    "type": "dte",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "documents": [
+        {
+            "case": "invoice_exempt",
+            "document_type": 34,
+            "folio": 1
+        },
+        {
+            "case": "purchase_invoice",
+            "document_type": 46,
+            "folio": 1
+        },
+        {
+            "case": "chars_accents",
+            "document_type": 33,
+            "folio": 1
+        },
+        {
+            "case": "chars_xml",
+            "document_type": 33,
+            "folio": 2
+        },
+        {
+            "case": "chars_outside_latin1",
+            "document_type": 33,
+            "folio": 3
+        },
+        {
+            "case": "credit_note_annul",
+            "document_type": 61,
+            "folio": 1
+        },
+        {
+            "case": "debit_note_charge",
+            "document_type": 56,
+            "folio": 1
+        }
+    ]
+}

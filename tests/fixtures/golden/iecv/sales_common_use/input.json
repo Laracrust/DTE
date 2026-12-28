@@ -1,0 +1,29 @@
+{
+    "type": "sales",
+    "period": "2020-09",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "properties": {
+        "FctProp": 0.6
+    },
+    "documents": [
+        {
+            "case": "invoice_basic",
+            "folio": 1
+        },
+        {
+            "case": "common_use_iva",
+            "folio": 2
+        },
+        {
+            "case": "rebuild_invoice",
+            "folio": 3
+        },
+        {
+            "case": "debit_note_charge",
+            "folio": 1
+        }
+    ]
+}

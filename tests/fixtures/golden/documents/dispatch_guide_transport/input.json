@@ -1,0 +1,53 @@
+{
+    "builder": "dispatchGuide",
+    "issued_on": "2020-09-27T18:37:31",
+    "issuer": {
+        "rut": "111111111",
+        "name": "EJEMPLO S.A.",
+        "activity": "Insumos de Computacion",
+        "activity_code": "31341",
+        "address": "Teatinos 120, Piso 4",
+        "commune": "Santiago",
+        "resolution_date": "2020-07-31",
+        "resolution_number": 0,
+        "city": null,
+        "telephone": null,
+        "email": null,
+        "branch": null
+    },
+    "receiver": {
+        "rut": "777777777",
+        "name": "EMPRESA  LTDA",
+        "activity": "COMPUTACION",
+        "email": null,
+        "address": "SAN DIEGO 2222",
+        "commune": "LA FLORIDA",
+        "city": null
+    },
+    "transport": {
+        "motive": 5,
+        "dispatch_type": 2,
+        "vehicle_plate": "ABCD12",
+        "trailer_plate": "EF3456",
+        "carrier_rut": "76192083-9",
+        "driver_rut": "12345678-5",
+        "driver_name": "Juan Pérez",
+        "destination_address": "Camino a Melipilla 1000",
+        "destination_commune": "Maipú",
+        "destination_city": "Santiago",
+        "departure_at": "2020-09-27T19:00:00",
+        "arrival_at": "2020-09-28T09:30:00"
+    },
+    "items": [
+        {
+            "name": "Servicio de soporte",
+            "unit_price": 15000.0,
+            "quantity": 2.0
+        },
+        {
+            "name": "Licencia anual",
+            "unit_price": 99990.0,
+            "quantity": 1.0
+        }
+    ]
+}

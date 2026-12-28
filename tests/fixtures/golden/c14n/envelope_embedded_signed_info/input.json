@@ -1,0 +1,6 @@
+{
+    "element": "SignedInfo",
+    "exclusive": false,
+    "with_comments": false,
+    "source": "envelopes/ground_truth_set"
+}

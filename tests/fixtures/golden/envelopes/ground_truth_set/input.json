@@ -1,0 +1,49 @@
+{
+    "type": "dte",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "documents": [
+        {
+            "case": "ground_truth_dte_case_1",
+            "document_type": 33,
+            "folio": 1
+        },
+        {
+            "case": "ground_truth_dte_case_2",
+            "document_type": 33,
+            "folio": 2
+        },
+        {
+            "case": "ground_truth_dte_case_3",
+            "document_type": 33,
+            "folio": 3
+        },
+        {
+            "case": "ground_truth_dte_case_4",
+            "document_type": 33,
+            "folio": 4
+        },
+        {
+            "case": "ground_truth_dte_case_5",
+            "document_type": 61,
+            "folio": 1
+        },
+        {
+            "case": "ground_truth_dte_case_6",
+            "document_type": 61,
+            "folio": 2
+        },
+        {
+            "case": "ground_truth_dte_case_7",
+            "document_type": 61,
+            "folio": 3
+        },
+        {
+            "case": "ground_truth_dte_case_8",
+            "document_type": 56,
+            "folio": 1
+        }
+    ]
+}

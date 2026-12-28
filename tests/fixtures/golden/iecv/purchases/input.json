@@ -1,0 +1,58 @@
+{
+    "type": "purchases",
+    "period": "2020-09",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "properties": {},
+    "entries": [
+        {
+            "document_type": 33,
+            "folio": 101,
+            "issued_on": "2020-09-02",
+            "issuer_rut": "76192083-9",
+            "amount_net": 100000
+        },
+        {
+            "document_type": 33,
+            "folio": 102,
+            "issued_on": "2020-09-05",
+            "issuer_rut": "77777777-7",
+            "amount_net": 4995,
+            "amount_exempt": 2000
+        },
+        {
+            "document_type": 34,
+            "folio": 7,
+            "issued_on": "2020-09-10",
+            "issuer_rut": "76192083-9",
+            "amount_exempt": 35000
+        },
+        {
+            "document_type": 61,
+            "folio": 3,
+            "issued_on": "2020-09-12",
+            "issuer_rut": "76192083-9",
+            "amount_net": 10000,
+            "reference_type": 33
+        },
+        {
+            "document_type": 33,
+            "folio": 103,
+            "issued_on": "2020-09-15",
+            "issuer_rut": "77777777-7",
+            "amount_net": 0,
+            "amount_exempt": 0,
+            "no_cost": true
+        },
+        {
+            "document_type": 46,
+            "folio": 1,
+            "issued_on": "2020-09-20",
+            "issuer_rut": "12345678-5",
+            "amount_net": 50000,
+            "iva_retained_total": true
+        }
+    ]
+}

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<DTE version="1.0">
+<Documento ID="F1T39">
+<Encabezado>
+<IdDoc>
+<TipoDTE>39</TipoDTE>
+<Folio>1</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>66666666-6</RUTRecep>
+<RznSocRecep>Sin nombre</RznSocRecep>
+</Receptor>
+<Totales>
+<MntNeto>4202</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>798</IVA>
+<MntTotal>5000</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>Cafe</NmbItem>
+<QtyItem>2</QtyItem>
+<PrcItem>2500</PrcItem>
+<MontoItem>5000</MontoItem>
+</Detalle>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>39</TD><F>1</F><FE>2020-09-27</FE><RR>66666666-6</RR><RSR>Sin nombre</RSR><MNT>5000</MNT><IT1>Cafe</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>EJEMPLO S.A.</RS>
+<TD>39</TD>
+<RNG><D>1</D><H>200</H></RNG>
+<FA>2020-05-31</FA>
+<RSAPK><M>xuY8xMME5N33906SVwME98AUeypq6HCXmZpIIif67RL/5u46vSpghNXh3ERMOdH3lwe8Z5HVElNFHHXYCbpXKQ==</M><E>Aw==</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">j0hLGwwPhBkE9Jwtsbjo4feJaqxvfGz6n5vkD9rlgwL5Fa6VRgI7P4mCTHOJIW43x4+P9ge3yAddPoe6Yah4ZA==</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">vOuBHYTepGVgVJlmhLiN1GOaubpmm3X3yYhlsqkDzRyt2ft9bc5jbAEDcRM2pwC1pbNIDadBV04bDt9QpkJDfA==</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F1T39">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>gb4gUoBRANZfvUfeZORS70Spi5s=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>M3Fa7ryY0I5yBsMGv8TRHD7XxZVamVMIDHRipPtSCAWQ4NS8bSE9ZNMcmcTEqVJ1sAHPe+d/yQuI
+W5HgBmUzy8gQwN0HKTgZRCPxSb9Qjtm03n2WR7ZNuxoPlX0vBp26r8m6r72CgtAxwAzhhJI7QAYV
+sbFrei+NJ51JchhjqIM=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE>

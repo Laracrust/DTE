@@ -1,0 +1,9 @@
+{
+    "command": "dte:make-fake-caf",
+    "--rut": "11111111-1",
+    "--type": 34,
+    "--from": 1,
+    "--to": 100,
+    "private_key": "stubs static/caf33.key",
+    "clock": "2020-09-27T18:37:31"
+}

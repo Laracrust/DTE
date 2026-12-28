@@ -1,0 +1,27 @@
+{
+    "type": "sales",
+    "period": "2020-09",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "properties": {},
+    "documents": [
+        {
+            "case": "invoice_basic",
+            "folio": 1
+        },
+        {
+            "case": "invoice_exempt",
+            "folio": 1
+        },
+        {
+            "case": "invoice_mixed",
+            "folio": 2
+        },
+        {
+            "case": "credit_note_annul",
+            "folio": 1
+        }
+    ]
+}

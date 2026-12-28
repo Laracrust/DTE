@@ -1,0 +1,20 @@
+{
+    "dte": {
+        "builder_input": "documents/ground_truth_dte_case_1/input.json",
+        "receiver_email": "deudor@example.com"
+    },
+    "cession": {
+        "assignee_rut": "33333333-3",
+        "assignee_name": "CESIONARIO EJEMPLO SPA",
+        "assignee_address": "Cesion Street 789",
+        "assignee_email": "cesionario@example.com",
+        "amount": 119000,
+        "last_due_date": "2020-10-27",
+        "terms": null
+    },
+    "receipt_xml": "ground_truth_receipt_case_1.xml",
+    "authorized_signer": "11111111-1",
+    "authorized_name": "EJEMPLO S.A.",
+    "cedent_email": "dte@example.com",
+    "signed_at": "2020-09-27T18:37:31"
+}

@@ -1,0 +1,11 @@
+{
+    "data": "data.bin",
+    "source": "the same TED converted to ISO-8859-1 before encoding",
+    "columns": 24,
+    "security_level": 5,
+    "scale": 3,
+    "ratio": 3,
+    "padding": 20,
+    "width": 1471,
+    "height": 310
+}

@@ -1,0 +1,11 @@
+{
+    "data": "data.bin",
+    "source": "TedExtractor over documents/chars_accents (UTF-8 bytes, as PHP PdfBuilder feeds them)",
+    "columns": 12,
+    "security_level": 4,
+    "scale": 3,
+    "ratio": 3,
+    "padding": 20,
+    "width": 859,
+    "height": 562
+}

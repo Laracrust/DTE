@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- comment -->
+<root xmlns="urn:a" xmlns:z="urn:z" xmlns:b="urn:b" z:late="1" attr="tab&#9;nl&#10;cr&#13;&quot;&amp;&lt;&gt;">
+  <b:child   b="2"  a='1'><![CDATA[<cdata> & ]]></b:child>
+  <empty/>
+  <!-- inner -->
+  <text>ñ é &#x20AC; &gt; " ' &#13;</text>
+</root>

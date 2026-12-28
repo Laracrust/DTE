@@ -1,0 +1,34 @@
+{
+    "builder": "invoice",
+    "issued_on": "2020-09-27T18:37:31",
+    "issuer": {
+        "rut": "111111111",
+        "name": "EJEMPLO S.A.",
+        "activity": "Insumos de Computacion",
+        "activity_code": "31341",
+        "address": "Teatinos 120, Piso 4",
+        "commune": "Santiago",
+        "resolution_date": "2020-07-31",
+        "resolution_number": 0,
+        "city": null,
+        "telephone": null,
+        "email": null,
+        "branch": null
+    },
+    "receiver": {
+        "name": "Comercializadora de Artículos de Oficina Ñuñoa Sociedad Anónima",
+        "rut": "777777777",
+        "activity": "COMPUTACION",
+        "email": null,
+        "address": "SAN DIEGO 2222",
+        "commune": "LA FLORIDA",
+        "city": null
+    },
+    "items": [
+        {
+            "name": "Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú Ñandú fin",
+            "unit_price": 1000.0,
+            "quantity": 1.0
+        }
+    ]
+}

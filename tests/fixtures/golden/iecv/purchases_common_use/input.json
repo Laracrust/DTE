@@ -1,0 +1,36 @@
+{
+    "type": "purchases",
+    "period": "2020-09",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "properties": {
+        "FctProp": 0.6
+    },
+    "entries": [
+        {
+            "document_type": 33,
+            "folio": 201,
+            "issued_on": "2020-09-02",
+            "issuer_rut": "76192083-9",
+            "amount_net": 100000,
+            "iva_common_use": true
+        },
+        {
+            "document_type": 33,
+            "folio": 202,
+            "issued_on": "2020-09-03",
+            "issuer_rut": "77777777-7",
+            "amount_net": 33333,
+            "iva_common_use": true
+        },
+        {
+            "document_type": 34,
+            "folio": 8,
+            "issued_on": "2020-09-10",
+            "issuer_rut": "76192083-9",
+            "amount_exempt": 1000
+        }
+    ]
+}

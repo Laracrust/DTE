@@ -1,0 +1,84 @@
+{
+    "header_id_doc": {
+        "document_type": 46,
+        "issued_on": "2020-09-27",
+        "ind_mnt_neto": null,
+        "ind_traslado": null,
+        "tipo_despacho": null,
+        "tax_exempt": null,
+        "exempt_amount_override": null,
+        "payment": null
+    },
+    "header_issuer": {
+        "rut": "111111111",
+        "name": "EJEMPLO S.A.",
+        "activity": "Insumos de Computacion",
+        "activity_code": [
+            "31341"
+        ],
+        "address": "Teatinos 120, Piso 4",
+        "commune": "Santiago",
+        "city": null,
+        "telephone": null,
+        "email": null,
+        "branch": null,
+        "resolution_date": "2020-07-31",
+        "resolution_number": 0
+    },
+    "header_receiver": {
+        "rut": "777777777",
+        "name": "EMPRESA  LTDA",
+        "activity": "COMPUTACION",
+        "email": null,
+        "address": "SAN DIEGO 2222",
+        "commune": "LA FLORIDA",
+        "city": null
+    },
+    "header_transport": [],
+    "header_totals": {
+        "taxes": {
+            "33": 8000,
+            "27": 10000
+        },
+        "net": 100000,
+        "exempt": 0,
+        "tax": 19000,
+        "total": 121000,
+        "non_billable": 0
+    },
+    "header_other_currency": [],
+    "detail_items": {
+        "items": [
+            {
+                "name": "Madera",
+                "unit_price": 2000,
+                "quantity": 50,
+                "description": null,
+                "unit": null,
+                "code": null,
+                "code_type": null,
+                "discount_percentage": 0,
+                "discount_amount": null,
+                "exempt": false,
+                "taxes": {
+                    "33": 8000,
+                    "27": 10000
+                }
+            }
+        ]
+    },
+    "subtotals": {
+        "items": []
+    },
+    "global_modifiers": {
+        "items": []
+    },
+    "references": {
+        "items": []
+    },
+    "commissions": {
+        "items": []
+    },
+    "emission_georef": [],
+    "timber_handling": []
+}

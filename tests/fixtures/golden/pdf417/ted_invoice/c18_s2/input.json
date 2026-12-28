@@ -1,0 +1,11 @@
+{
+    "data": "data.bin",
+    "source": "TedExtractor over documents/ground_truth_dte_case_1 (UTF-8, as PHP prints it)",
+    "columns": 18,
+    "security_level": 2,
+    "scale": 3,
+    "ratio": 3,
+    "padding": 20,
+    "width": 1165,
+    "height": 355
+}

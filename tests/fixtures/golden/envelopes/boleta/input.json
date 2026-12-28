@@ -1,0 +1,24 @@
+{
+    "type": "boleta",
+    "issuer_rut": "11111111-1",
+    "sender_rut": "11111111-1",
+    "resolution_date": "2020-07-31",
+    "resolution_number": 0,
+    "documents": [
+        {
+            "case": "receipt_basic",
+            "document_type": 39,
+            "folio": 1
+        },
+        {
+            "case": "receipt_anonymous",
+            "document_type": 39,
+            "folio": 2
+        },
+        {
+            "case": "net_amount_indicator",
+            "document_type": 39,
+            "folio": 3
+        }
+    ]
+}

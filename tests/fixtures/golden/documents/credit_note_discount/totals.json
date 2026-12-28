@@ -1,0 +1,10 @@
+{
+    "folio": 1,
+    "document_type": 61,
+    "amount_net": 4990,
+    "amount_exempt": 0,
+    "amount_taxes": 948,
+    "amount_total": 5938,
+    "taxes": null,
+    "iva_common_use": false
+}

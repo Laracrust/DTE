@@ -1,0 +1,35 @@
+{
+    "builder": "invoice",
+    "issued_on": "2020-09-27T18:37:31",
+    "issuer": {
+        "rut": "111111111",
+        "name": "EJEMPLO S.A.",
+        "activity": "Insumos de Computacion",
+        "activity_code": "31341",
+        "address": "Teatinos 120, Piso 4",
+        "commune": "Santiago",
+        "resolution_date": "2020-07-31",
+        "resolution_number": 0,
+        "city": null,
+        "telephone": null,
+        "email": null,
+        "branch": null
+    },
+    "receiver": {
+        "name": "Señor José Muñoz Ñandú",
+        "activity": "Ñandú & Cía <test>",
+        "address": "Avenida \"O'Higgins\" 1 > 0",
+        "commune": "Ñuñoa",
+        "rut": "777777777",
+        "email": null,
+        "city": null
+    },
+    "items": [
+        {
+            "name": "Pañuelo de algodón áéíóú ÁÉÍÓÚ üÜ ¿¡ °",
+            "unit_price": 1000.0,
+            "quantity": 1.0,
+            "description": "Ñoño"
+        }
+    ]
+}

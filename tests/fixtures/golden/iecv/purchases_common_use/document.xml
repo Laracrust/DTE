@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<LibroCompraVenta xmlns="http://www.sii.cl/SiiDte" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sii.cl/SiiDte LibroCV_v10.xsd" version="1.0"><EnvioLibro ID="LibroCOMPRA_202009"><Caratula><RutEmisorLibro>11111111-1</RutEmisorLibro><RutEnvia>11111111-1</RutEnvia><PeriodoTributario>2020-09</PeriodoTributario><FchResol>2020-07-31</FchResol><NroResol>0</NroResol><TipoOperacion>COMPRA</TipoOperacion><TipoLibro>ESPECIAL</TipoLibro><TipoEnvio>TOTAL</TipoEnvio><FolioNotificacion>2</FolioNotificacion></Caratula><ResumenPeriodo><TotalesPeriodo><TpoDoc>33</TpoDoc><TotDoc>2</TotDoc><TotMntExe>0</TotMntExe><TotMntNeto>133333</TotMntNeto><TotMntIVA>25333</TotMntIVA><TotOpIVAUsoComun>2</TotOpIVAUsoComun><TotIVAUsoComun>25333</TotIVAUsoComun><FctProp>0.6</FctProp><TotCredIVAUsoComun>15200</TotCredIVAUsoComun><TotMntTotal>158666</TotMntTotal></TotalesPeriodo><TotalesPeriodo><TpoDoc>34</TpoDoc><TotDoc>1</TotDoc><TotMntExe>1000</TotMntExe><TotMntNeto>0</TotMntNeto><TotMntIVA>0</TotMntIVA><TotMntTotal>1000</TotMntTotal></TotalesPeriodo></ResumenPeriodo><Detalle><TpoDoc>33</TpoDoc><NroDoc>201</NroDoc><TasaImp>19.00</TasaImp><FchDoc>2020-09-02</FchDoc><RUTDoc>76192083-9</RUTDoc><MntNeto>100000</MntNeto><IVAUsoComun>19000</IVAUsoComun><MntTotal>119000</MntTotal></Detalle><Detalle><TpoDoc>33</TpoDoc><NroDoc>202</NroDoc><TasaImp>19.00</TasaImp><FchDoc>2020-09-03</FchDoc><RUTDoc>77777777-7</RUTDoc><MntNeto>33333</MntNeto><IVAUsoComun>6333</IVAUsoComun><MntTotal>39666</MntTotal></Detalle><Detalle><TpoDoc>34</TpoDoc><NroDoc>8</NroDoc><TasaImp>0.00</TasaImp><FchDoc>2020-09-10</FchDoc><RUTDoc>76192083-9</RUTDoc><MntExe>1000</MntExe><MntIVA>0</MntIVA><MntTotal>1000</MntTotal></Detalle><TmstFirma>2020-09-27T18:37:31</TmstFirma></EnvioLibro><Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#LibroCOMPRA_202009">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>fNOBNBPR2ENha7lNITX19EvsUaw=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>k8df35NDbF9DUJ8/3//b/hRm/B2tLEmFJcmF052mytyU4EsIv4x7VdWJrrTxPqams8M/Bsq9L9Xj
+Eq+Se555wZYCw7XgT6tlKphKL2XXVE2sIZ/pEDyaLziZLcGeSon0bt3e/TOUGfSb4YOlY73W+aDm
+7NMIr5jVEJLi4kLOrw4=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></LibroCompraVenta>

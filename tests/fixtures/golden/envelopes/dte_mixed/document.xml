@@ -1,0 +1,625 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<EnvioDTE xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.sii.cl/SiiDte" xsi:schemaLocation="http://www.sii.cl/SiiDte EnvioDTE_v10.xsd" version="1.0">
+<SetDTE ID="SetDoc">
+<Caratula version="1.0"><RutEmisor>11111111-1</RutEmisor>
+<RutEnvia>11111111-1</RutEnvia>
+<RutReceptor>60803000-K</RutReceptor>
+<FchResol>2020-07-31</FchResol>
+<NroResol>0</NroResol>
+<TmstFirmaEnv>2020-09-27T18:37:31</TmstFirmaEnv>
+
+<SubTotDTE><TpoDTE>33</TpoDTE><NroDTE>3</NroDTE></SubTotDTE>
+<SubTotDTE><TpoDTE>34</TpoDTE><NroDTE>1</NroDTE></SubTotDTE>
+<SubTotDTE><TpoDTE>46</TpoDTE><NroDTE>1</NroDTE></SubTotDTE>
+<SubTotDTE><TpoDTE>56</TpoDTE><NroDTE>1</NroDTE></SubTotDTE>
+<SubTotDTE><TpoDTE>61</TpoDTE><NroDTE>1</NroDTE></SubTotDTE>
+</Caratula>
+<DTE version="1.0">
+<Documento ID="F1T34">
+<Encabezado>
+<IdDoc>
+<TipoDTE>34</TipoDTE>
+<Folio>1</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>EMPRESA  LTDA</RznSocRecep>
+<GiroRecep>COMPUTACION</GiroRecep>
+<DirRecep>SAN DIEGO 2222</DirRecep>
+<CmnaRecep>LA FLORIDA</CmnaRecep>
+</Receptor>
+<Totales>
+<MntExe>50000</MntExe>
+<MntTotal>50000</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<IndExe>1</IndExe>
+<NmbItem>Asesoria exenta</NmbItem>
+<QtyItem>1</QtyItem>
+<PrcItem>50000</PrcItem>
+<MontoItem>50000</MontoItem>
+</Detalle>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>34</TD><F>1</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>EMPRESA  LTDA</RSR><MNT>50000</MNT><IT1>Asesoria exenta</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>DUMMY COMPANY</RS>
+<TD>34</TD>
+<RNG><D>1</D><H>100</H></RNG>
+<FA>2020-09-27</FA>
+<RSAPK><M>0a4O6Kbx8Qj3K4iWSP4w7KneZYeJ+g/prihYtIEolKt3cykSxl1zO8vSXu397QhTmsX7SBEudTUx++2zDXBhZw==</M><E>Aw==</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">ZHVtbXktc2lnbmF0dXJl</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">KhVvnpqnq9B/IWag9sDcBUmj9w7pagUcf7DkZ3DotYqO7glAV1aCPGnmfjjkAyTdkW6csF/DVlqQnX5Bw3eDcg==</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F1T34">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>DLy0BoFS+7cYx0+mRZ0fhUdwfpw=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>fI3shPLtuuayvk8zcg+AJMD8ctSjHYak7tc23TRkpFLrcF/y4D5w9+DgS/mybBd7ZIRzihlcvM4X
+9ET4mUr2QJOLBj1fa6gzQn/pArVRoheqRdZY3cU4JFB9Akzt9PiKN1+yIIQtUOvE+02J1bW8OcCs
+YY+Dssn6ibel7NfKtWA=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE><DTE version="1.0">
+<Documento ID="F1T46">
+<Encabezado>
+<IdDoc>
+<TipoDTE>46</TipoDTE>
+<Folio>1</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>EMPRESA  LTDA</RznSocRecep>
+<GiroRecep>COMPUTACION</GiroRecep>
+<DirRecep>SAN DIEGO 2222</DirRecep>
+<CmnaRecep>LA FLORIDA</CmnaRecep>
+</Receptor>
+<Totales>
+<MntNeto>129990</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>24698</IVA>
+<MntTotal>154688</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>Servicio de soporte</NmbItem>
+<QtyItem>2</QtyItem>
+<PrcItem>15000</PrcItem>
+<MontoItem>30000</MontoItem>
+</Detalle>
+<Detalle>
+<NroLinDet>2</NroLinDet>
+<NmbItem>Licencia anual</NmbItem>
+<QtyItem>1</QtyItem>
+<PrcItem>99990</PrcItem>
+<MontoItem>99990</MontoItem>
+</Detalle>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>46</TD><F>1</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>EMPRESA  LTDA</RSR><MNT>154688</MNT><IT1>Servicio de soporte</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>DUMMY COMPANY</RS>
+<TD>46</TD>
+<RNG><D>1</D><H>100</H></RNG>
+<FA>2020-09-27</FA>
+<RSAPK><M>0a4O6Kbx8Qj3K4iWSP4w7KneZYeJ+g/prihYtIEolKt3cykSxl1zO8vSXu397QhTmsX7SBEudTUx++2zDXBhZw==</M><E>Aw==</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">ZHVtbXktc2lnbmF0dXJl</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">vpSWq+oIbb2cB7YmPCJmKw1Qk/ab0rDraGUK9ZjDJtWd+iPJAzV/Ro833qUbqPrbWbTR8vxA8XNmnselhoAB6g==</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F1T46">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>mQpnnyItznHCGjIOrd5z7li2C9o=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>LK9QOJc6vXiEI+rtvbTeRuu/vnq1jOJ4nkH4Ozt8Ag6zAifkdc5Y2XgOxW9dRmS3TyBvz+vtcxlv
+Cka8DYoaaXish9mLWviPMozRtG5PCrMX7Vj3Hz5cgqkaSbFOX8+o7zYO93jlCVucshVEsXSpvS7W
+zCeiy1qK4WPaRe1dJ3Q=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE><DTE version="1.0">
+<Documento ID="F1T33">
+<Encabezado>
+<IdDoc>
+<TipoDTE>33</TipoDTE>
+<Folio>1</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>Señor José Muñoz Ñandú</RznSocRecep>
+<GiroRecep>Ñandú &amp; Cía &lt;test&gt;</GiroRecep>
+<DirRecep>Avenida "O'Higgins" 1 &gt; 0</DirRecep>
+<CmnaRecep>Ñuñoa</CmnaRecep>
+</Receptor>
+<Totales>
+<MntNeto>1000</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>190</IVA>
+<MntTotal>1190</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>Pañuelo de algodón áéíóú ÁÉÍÓÚ üÜ ¿¡ °</NmbItem>
+<DscItem>Ñoño</DscItem>
+<QtyItem>1</QtyItem>
+<PrcItem>1000</PrcItem>
+<MontoItem>1000</MontoItem>
+</Detalle>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>33</TD><F>1</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>Señor José Muñoz Ñandú</RSR><MNT>1190</MNT><IT1>Pañuelo de algodón áéíóú ÁÉÍÓÚ üÜ ¿¡ °</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>EJEMPLO S.A.</RS>
+<TD>33</TD>
+<RNG><D>1</D><H>200</H></RNG>
+<FA>2020-05-31</FA>
+<RSAPK><M>0a4O6Kbx8Qj3K4iWSP4w7KneZYeJ+g/prihYtIEolKt3cykSxl1zO8vSXu397QhTmsX7SBEudTUx++2zDXBhZw==</M><E>Aw==</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">s8jKW4d5E9NR/gaVkllgzJGwAQmtn35v0ZIQEO99pFITXLOmmX/M0TL2uLQZL/b4FYLj2uWZhG3AZ8TOjGs0WQ==</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">gbO23zCVnrEZm5/V8eK+bKXgkLocuYj9xFc+qddD+pAoxEDWuQYg5cPnrrJdx0Bk6WoIzCqVxjp4QDETDHt18w==</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F1T33">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>7ZLzXD/QYXHddNMevQJ4795IR8Q=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>QJQ2SeLLa8yzMHfN7U1mokRsLDsf7J/voR/N2HqUmiF4PiaWUZAB9kSmEqzwsKKy3PIkimdDBC+U
++pJADU1gLGoA2jPZVWFfFET+/BAU3V79iv4INSLTcxkZI7ZmBcuNQv6dud0VhiJwJVzjL3NXzkBC
+kZLtZisWR9Ej4gk8nrQ=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE><DTE version="1.0">
+<Documento ID="F2T33">
+<Encabezado>
+<IdDoc>
+<TipoDTE>33</TipoDTE>
+<Folio>2</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>Tom &amp; "Jerry" &lt;Ltda&gt;</RznSocRecep>
+<GiroRecep>Ñandú &amp; Cía &lt;test&gt;</GiroRecep>
+<DirRecep>Avenida "O'Higgins" 1 &gt; 0</DirRecep>
+<CmnaRecep>Ñuñoa</CmnaRecep>
+</Receptor>
+<Totales>
+<MntNeto>1000</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>190</IVA>
+<MntTotal>1190</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>A &amp; B &lt;C&gt; "D" 'E'</NmbItem>
+<DscItem>&lt;tag attr="x"&gt;&amp;amp;&lt;/tag&gt;</DscItem>
+<QtyItem>1</QtyItem>
+<PrcItem>1000</PrcItem>
+<MontoItem>1000</MontoItem>
+</Detalle>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>33</TD><F>2</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>Tom  "Jerry" &lt;Ltda&gt;</RSR><MNT>1190</MNT><IT1>A  B &lt;C&gt; "D" 'E'</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>EJEMPLO S.A.</RS>
+<TD>33</TD>
+<RNG><D>1</D><H>200</H></RNG>
+<FA>2020-05-31</FA>
+<RSAPK><M>0a4O6Kbx8Qj3K4iWSP4w7KneZYeJ+g/prihYtIEolKt3cykSxl1zO8vSXu397QhTmsX7SBEudTUx++2zDXBhZw==</M><E>Aw==</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">s8jKW4d5E9NR/gaVkllgzJGwAQmtn35v0ZIQEO99pFITXLOmmX/M0TL2uLQZL/b4FYLj2uWZhG3AZ8TOjGs0WQ==</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">e4EhGy2bYttaK4sqg6hhmrHPwC6TLfNSFzx4uzryAmNwnqTEMfCC4dogUj7WR5zbjaIqJE7H9cxpkS+eCUCrkA==</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F2T33">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>N2ZmG4y+S7ZA0NjqdOz7jGg2RRs=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>ctHZUmQvfKA9qXYk/HvPmQuSj+b4NQhrXlBHyQx3Y1WZoG65BG8skNQiYLCmQKYWMpbE5digaLta
+JBuyhZSTvAvZhO3xqtt/l6hO30eSwh2N4reJzRlyZIsOXQXGWxn2O2xy9OddNSrJ1F0+7kBO1ucJ
+M7jh4BiFxCuCZFCxvDU=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE><DTE version="1.0">
+<Documento ID="F3T33">
+<Encabezado>
+<IdDoc>
+<TipoDTE>33</TipoDTE>
+<Folio>3</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>Ünïcode &#321;ód&#378; &#8364; S.A.</RznSocRecep>
+<GiroRecep>Ñandú &amp; Cía &lt;test&gt;</GiroRecep>
+<DirRecep>Avenida "O'Higgins" 1 &gt; 0</DirRecep>
+<CmnaRecep>Ñuñoa</CmnaRecep>
+</Receptor>
+<Totales>
+<MntNeto>1000</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>190</IVA>
+<MntTotal>1190</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>Euro &#8364; raya &#8212; &#8220;comillas&#8221; &#20013;&#25991; &#128512;</NmbItem>
+<DscItem>&#338;uvre &#382; &#8482;</DscItem>
+<QtyItem>1</QtyItem>
+<PrcItem>1000</PrcItem>
+<MontoItem>1000</MontoItem>
+</Detalle>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>33</TD><F>3</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>Ünïcode &#321;ód&#378; &#8364; S.A.</RSR><MNT>1190</MNT><IT1>Euro &#8364; raya &#8212; &#8220;comillas&#8221; &#20013;&#25991; &#128512;</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>EJEMPLO S.A.</RS>
+<TD>33</TD>
+<RNG><D>1</D><H>200</H></RNG>
+<FA>2020-05-31</FA>
+<RSAPK><M>0a4O6Kbx8Qj3K4iWSP4w7KneZYeJ+g/prihYtIEolKt3cykSxl1zO8vSXu397QhTmsX7SBEudTUx++2zDXBhZw==</M><E>Aw==</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">s8jKW4d5E9NR/gaVkllgzJGwAQmtn35v0ZIQEO99pFITXLOmmX/M0TL2uLQZL/b4FYLj2uWZhG3AZ8TOjGs0WQ==</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">rtgQT3/Ay+S13hWyQMmYbNI/ukaSZ/dmu3HORErStzZdvqahBNpXk18g/oLCgCrR4ZkCBAxQWIBjIRT2mV1ziw==</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F3T33">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>AQBUM8MiPCtjL+wf3Fd7UPEovZY=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>JRHnh+w9yBtG1IEcHwKNKt1Gx0F3OLWdZEzv50ap/HKhM8Vu6HCp9asJA9gdgj36O6crcAVBwYqW
+4M9cGcmRRwi8OAP5mtheZ4/+tmAn2YiDHI4CcuXSi0BGQi+lDBR5ebg+ACfvfDBKxvzf6XZylGLk
+n6CsWi2FRP0BrSx9J1U=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE><DTE version="1.0">
+<Documento ID="F1T61">
+<Encabezado>
+<IdDoc>
+<TipoDTE>61</TipoDTE>
+<Folio>1</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>EMPRESA  LTDA</RznSocRecep>
+<GiroRecep>COMPUTACION</GiroRecep>
+<DirRecep>SAN DIEGO 2222</DirRecep>
+<CmnaRecep>LA FLORIDA</CmnaRecep>
+</Receptor>
+<Totales>
+<MntNeto>129990</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>24698</IVA>
+<MntTotal>154688</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>Servicio de soporte</NmbItem>
+<QtyItem>2</QtyItem>
+<PrcItem>15000</PrcItem>
+<MontoItem>30000</MontoItem>
+</Detalle>
+<Detalle>
+<NroLinDet>2</NroLinDet>
+<NmbItem>Licencia anual</NmbItem>
+<QtyItem>1</QtyItem>
+<PrcItem>99990</PrcItem>
+<MontoItem>99990</MontoItem>
+</Detalle>
+<Referencia>
+<NroLinRef>1</NroLinRef>
+<TpoDocRef>33</TpoDocRef>
+<FolioRef>123</FolioRef>
+<FchRef>2020-09-27</FchRef>
+<CodRef>1</CodRef>
+<RazonRef>Anula factura</RazonRef>
+</Referencia>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>61</TD><F>1</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>EMPRESA  LTDA</RSR><MNT>154688</MNT><IT1>Servicio de soporte</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>DUMMY COMPANY</RS>
+<TD>61</TD>
+<RNG><D>1</D><H>200</H></RNG>
+<FA>2020-05-31</FA>
+<RSAPK><M>r2x2pLTnl5WGAJAyMhxsUe1JpIOyTpEoMKtMrPQ3RW4ZunjJ5iQ+kCv6V5o3gFL8vHOcgvL7+LunIZGwfczSjAQhWdtfI1ipqUJNmRgNehkrLgek1CJ+l01FMAWPOaVhQd/SN4d8VgzkDEIZqIOkk/Zdp66zJrxEE1rDERlsics=</M><E>AQAB</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">c2lpLXNpZ25hdHVyZQ==</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">hKA+TlRx+scwg4PmfufinKevS6VsQMADruekGteJttM3Ekqesf7pKcAErh9fMYMTkyiwB1TEoFAwB827HzWzKdV94kVA7Zr/ACMzO0Mjer0JW4fB+uBZZB6Ot+Rxa9zmPGNFI/Z7B4YJYysa9qKNSDcW1w++6csZGZzGOerih+A=</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F1T61">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>asB4zGT44g/iaFsZD011xdOEfjc=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>kqVwnv+RMSq+/RfgUO4ML0+ogaylCB6w3pr2kacHmmljgrQYsYBiiZ3j9DkxWtTR3JHxZS9ok7hv
+iwYU9Si3ctcu6fjrnXiWNSFFjkYGiSsFwxWzBMB4hxdjRnxGlb7xFgjEQi7bwHsXTFpWkQ+AcyjN
+VwCvHFNqxSZpgKLPIQc=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE><DTE version="1.0">
+<Documento ID="F1T56">
+<Encabezado>
+<IdDoc>
+<TipoDTE>56</TipoDTE>
+<Folio>1</Folio>
+<FchEmis>2020-09-27</FchEmis>
+</IdDoc>
+<Emisor>
+<RUTEmisor>11111111-1</RUTEmisor>
+<RznSoc>EJEMPLO S.A.</RznSoc>
+<GiroEmis>Insumos de Computacion</GiroEmis>
+<Acteco>31341</Acteco>
+<DirOrigen>Teatinos 120, Piso 4</DirOrigen>
+<CmnaOrigen>Santiago</CmnaOrigen>
+</Emisor>
+<Receptor>
+<RUTRecep>77777777-7</RUTRecep>
+<RznSocRecep>EMPRESA  LTDA</RznSocRecep>
+<GiroRecep>COMPUTACION</GiroRecep>
+<DirRecep>SAN DIEGO 2222</DirRecep>
+<CmnaRecep>LA FLORIDA</CmnaRecep>
+</Receptor>
+<Totales>
+<MntNeto>3000</MntNeto>
+<TasaIVA>19</TasaIVA>
+<IVA>570</IVA>
+<MntTotal>3570</MntTotal>
+</Totales>
+</Encabezado>
+<Detalle>
+<NroLinDet>1</NroLinDet>
+<NmbItem>Interes por mora</NmbItem>
+<QtyItem>1</QtyItem>
+<PrcItem>3000</PrcItem>
+<MontoItem>3000</MontoItem>
+</Detalle>
+<Referencia>
+<NroLinRef>1</NroLinRef>
+<TpoDocRef>33</TpoDocRef>
+<FolioRef>123</FolioRef>
+<FchRef>2020-09-27</FchRef>
+<CodRef>3</CodRef>
+<RazonRef>Corrige montos</RazonRef>
+</Referencia>
+<TED version="1.0"><DD><RE>11111111-1</RE><TD>56</TD><F>1</F><FE>2020-09-27</FE><RR>77777777-7</RR><RSR>EMPRESA  LTDA</RSR><MNT>3570</MNT><IT1>Interes por mora</IT1><CAF version="1.0">
+<DA>
+<RE>11111111-1</RE>
+<RS>DUMMY COMPANY</RS>
+<TD>56</TD>
+<RNG><D>1</D><H>200</H></RNG>
+<FA>2020-05-31</FA>
+<RSAPK><M>qpvLQLWW30jPD6Lu++4l8fSc+gk+hj8HChxcNpFl4WTZsRy9xs6FRrA6K2DGFvXy9JcpstrvnTtLCaZjgsn7deIiK55ddBmXwJLZQz50ohjgYg70ByMzfKS7sZlLX6slg+ivp7cOG3vx0cO5Q9kgmAX96AUvIJQTwj+Bp0DJpfk=</M><E>AQAB</E></RSAPK>
+<IDK>100</IDK>
+</DA>
+<FRMA algoritmo="SHA1withRSA">c2lpLXNpZ25hdHVyZQ==</FRMA>
+</CAF><TSTED>2020-09-27T18:37:31</TSTED></DD><FRMT algoritmo="SHA1withRSA">QP4LMpUEXW+JiHvyh1pvn3G/lgVjJgBVyS4a6moAgWgZKlh3+CgieSi1AwWxGyt2adz8QyphTWGk+nNaX/3J6OkOR6eZyXXsdYPdI67sK1BvvxHqy/i9RuH53SIgazWZR9GxUpoXql5NFhaSCVP0rTsfU3E9iGbflpH2k7gMWd0=</FRMT></TED><TmstFirma>2020-09-27T18:37:31</TmstFirma>
+</Documento>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#F1T56">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>Y6sJaXU41pHfrtnbZu0gaVHiJqw=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>T14Jov9S/naWbV/Lk4fHHLD++J3vW3xgnM1CQqpXp4Raf6DQ6bYwBnE5vqLyDBJ+/AhXkgsO17mD
+Ja4K/sbyvT3Tz8fne+eIAq4xjMHo6Jc/pObb9Z3ZTs/T3cbShK8qgvHiBG7rARXD2foi5z8lcjbE
+8xjC6HykJk4qFFYBfXU=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></DTE>
+</SetDTE>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#">
+<SignedInfo>
+<CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<Reference URI="#SetDoc">
+<Transforms>
+<Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</Transforms>
+<DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<DigestValue>R1Ex0ISNRBrciwIFiz0HE3hON+M=</DigestValue>
+</Reference>
+</SignedInfo>
+
+<SignatureValue>opkWNp+3v1B423KzNZkkc8Vp4FVxGhMSDirv/7CFKWmVf43L+8XbhS9PzEZe1KA38K6OWKWOqeSN
+lgjyyVnRyfyTl3jTAwB92xC2lIqptnn35uWlya/iz8kG0juM7yWXK4Z9E/6xVQ7SWXolKkJJRKfC
+btPAwBCV9Vns7vLhr6A=
+</SignatureValue>
+<KeyInfo>
+<KeyValue>
+<RSAKeyValue>
+<Modulus>s4xlbaMp94XAtsWB5ARcmfYh0pX6C6nKhvozwNjgO74P5AgUmEhkPywWUUsq9nuwSXovq75diZ6f32yMkAE7yJv7pfVj09dHi03Qf6V8TVbKVB07vLvJyV7hPvNhnKU8kvqM9mB9Ubco3NPtSpSNnAM44swRbH4Vh6xwKnrLETE=</Modulus>
+<Exponent>AQAB</Exponent>
+</RSAKeyValue>
+</KeyValue>
+<X509Data>
+<X509Certificate>MIICejCCAeOgAwIBAgIKek1x7KhX1auNejANBgkqhkiG9w0BAQUFADBcMQswCQYDVQQGEwJDTDEnMCUGA1UEChMeRW1pc29yIGRlIGNlcnRpZmljYWRvIGZpY3RpY2lvMSQwIgYDVQQDExtQUlVFQkEgQ0EgRklSTUEgRUxFQ1RST05JQ0EwHhcNMjAwNjAxMDAwMDAxWhcNMzAwNjAxMDAwMDAxWjA/MQswCQYDVQQGEwJDTDEZMBcGA1UEChMQVXN1YXJpbyBmaWN0aWNpbzEVMBMGA1UEAxMMRWplbXBsbyBTLkEuMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCzjGVtoyn3hcC2xYHkBFyZ9iHSlfoLqcqG+jPA2OA7vg/kCBSYSGQ/LBZRSyr2e7BJei+rvl2Jnp/fbIyQATvIm/ul9WPT10eLTdB/pXxNVspUHTu8u8nJXuE+82GcpTyS+oz2YH1Rtyjc0+1KlI2cAzjizBFsfhWHrHAqessRMQIDAQABo2AwXjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIE8DAfBgNVHSMEGDAWgBTrYOCJEDumJxvBR6WnHWJv95/9TjAdBgNVHQ4EFgQUxc5OqOWmmDGvOFViJBCVSOLOqrswDQYJKoZIhvcNAQEFBQADgYEARFSdwN4QhIJBF7F4WP4CNwOKvrBqbaoe4FOED6/XhSfWUB8qoyWt5bed6b7FY300ZRfcl+C2VaFzWCkogzfXVPNhewgiIe2BV4ip3YpgA/W3TN2PjMbgM7GWHj2oJPmsVU8N3HXx+j7ZqcxrVHMzy73IWXYs9psAzkXVqzUTy3M=</X509Certificate>
+</X509Data>
+</KeyInfo>
+</Signature></EnvioDTE>
