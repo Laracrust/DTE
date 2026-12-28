@@ -6,7 +6,10 @@ use laravel::model::update;
 use super::{child, refused, signed, text};
 use crate::error::DteError;
 use crate::models::SiiDte;
-use crate::xml::{NodeId, XmlDocument};
+use crate::xml::{NodeId, Verifier};
+
+/// As many results as one envelope holds documents.
+const MAX_RESULTS: usize = 2000;
 
 pub(super) struct Response {
     /// Us: the issuer of the documents answered about.
@@ -16,8 +19,9 @@ pub(super) struct Response {
 }
 
 /// Verifies the `Resultado` signature and reads the commercial results.
-pub(super) fn read(xml: &XmlDocument, root: NodeId) -> Result<Response, DteError> {
-    let result = signed(xml, child(xml, root, "Resultado")?)?;
+pub(super) fn read(verifier: &Verifier<'_>, root: NodeId) -> Result<Response, DteError> {
+    let xml = verifier.document;
+    let result = signed(verifier, child(xml, root, "Resultado")?)?;
     let rut = |name: &str| {
         Rut::parse(&text(xml, result, &["Caratula", name])?).map_err(|_| refused("unreadable RUT"))
     };
@@ -27,8 +31,13 @@ pub(super) fn read(xml: &XmlDocument, root: NodeId) -> Result<Response, DteError
         .validate()
         .map_err(|_| refused("invalid RutResponde"))?;
 
-    let results = xml
-        .children_named(result, "ResultadoDTE")
+    let answered = xml.children_named(result, "ResultadoDTE");
+
+    if answered.len() > MAX_RESULTS {
+        return Err(refused("too many results"));
+    }
+
+    let results = answered
         .into_iter()
         .map(|node| {
             Ok((

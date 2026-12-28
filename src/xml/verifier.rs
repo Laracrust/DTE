@@ -1,13 +1,13 @@
 //! Signature checks that resist signature wrapping.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use rsa::PublicKey;
 use rsa::pkcs1v15::{Signature, VerifyingKey};
 use rsa::pkcs8::DecodePublicKey;
-use rsa::signature::Verifier;
+use rsa::signature::Verifier as _;
 use sha1::Sha1;
 use x509_cert::Certificate;
 use x509_cert::der::{Decode, Encode};
@@ -56,95 +56,123 @@ pub enum SignatureFailure {
 ///
 /// Returns the first [`SignatureFailure`].
 pub fn verify(document: &XmlDocument, id: Option<&str>) -> Result<NodeId, SignatureFailure> {
-    let elements = document.elements();
-    let mut ids = HashSet::new();
+    Verifier::new(document)?.verify(id)
+}
 
-    if !elements
-        .iter()
-        .filter_map(|&node| document.attribute(node, "ID"))
-        .all(|found| ids.insert(found))
-    {
-        return Err(SignatureFailure::DuplicateId);
+/// The IDs and signatures of a document, read once so that checking many signatures of one
+/// document does not scan it for each.
+pub(crate) struct Verifier<'a> {
+    pub(crate) document: &'a XmlDocument,
+    ids: HashMap<&'a str, NodeId>,
+    first: Option<NodeId>,
+    by_uri: HashMap<&'a str, Vec<NodeId>>,
+}
+
+impl<'a> Verifier<'a> {
+    /// Indexes `document`, refusing a repeated ID.
+    pub(crate) fn new(document: &'a XmlDocument) -> Result<Self, SignatureFailure> {
+        let mut index = Self {
+            document,
+            ids: HashMap::new(),
+            first: None,
+            by_uri: HashMap::new(),
+        };
+
+        for node in document.elements() {
+            if let Some(id) = document.attribute(node, "ID")
+                && index.ids.insert(id, node).is_some()
+            {
+                return Err(SignatureFailure::DuplicateId);
+            }
+            if document.name(node) != Some("Signature")
+                || document.namespace(node) != Some(SIGNATURE_NAMESPACE)
+            {
+                continue;
+            }
+            index.first.get_or_insert(node);
+            if let Ok((_, found)) = reference(document, node)
+                && let Some(uri) = document.attribute(found, "URI")
+            {
+                index.by_uri.entry(uri).or_default().push(node);
+            }
+        }
+
+        Ok(index)
     }
 
-    let mut signatures = elements.iter().copied().filter(|&node| {
-        document.name(node) == Some("Signature")
-            && document.namespace(node) == Some(SIGNATURE_NAMESPACE)
-    });
+    /// Does what [`verify`] does.
+    pub(crate) fn verify(&self, id: Option<&str>) -> Result<NodeId, SignatureFailure> {
+        let document = self.document;
+        let signature = match id {
+            None => self.first.ok_or(SignatureFailure::Missing)?,
+            Some(id) => match self
+                .by_uri
+                .get(format!("#{id}").as_str())
+                .map(Vec::as_slice)
+            {
+                Some([signature]) => *signature,
+                Some(_) => return Err(SignatureFailure::Ambiguous),
+                None => return Err(SignatureFailure::Missing),
+            },
+        };
 
-    let signature = match id {
-        None => signatures.next().ok_or(SignatureFailure::Missing)?,
-        Some(id) => {
-            let uri = format!("#{id}");
-            let mut matches = signatures.filter(|&signature| {
-                reference(document, signature)
-                    .is_ok_and(|(_, node)| document.attribute(node, "URI") == Some(uri.as_str()))
-            });
-            let signature = matches.next().ok_or(SignatureFailure::Missing)?;
-
-            if matches.next().is_some() {
-                return Err(SignatureFailure::Ambiguous);
-            }
-            signature
-        }
-    };
-
-    let (signed_info, reference) = reference(document, signature)?;
-    let uri = document
-        .attribute(reference, "URI")
-        .ok_or(SignatureFailure::MissingReference)?;
-    let parent = document
-        .parent(signature)
-        .ok_or(SignatureFailure::Misplaced)?;
-
-    let target = if uri.is_empty() {
-        let root = document
-            .root_element()
-            .map_err(|_| SignatureFailure::Misplaced)?;
-        if parent != root {
-            return Err(SignatureFailure::Misplaced);
-        }
-        root
-    } else {
-        let target = uri
-            .strip_prefix('#')
-            .and_then(|id| document.find_by_id(id).ok())
+        let (signed_info, reference) = reference(document, signature)?;
+        let uri = document
+            .attribute(reference, "URI")
+            .ok_or(SignatureFailure::MissingReference)?;
+        let parent = document
+            .parent(signature)
             .ok_or(SignatureFailure::Misplaced)?;
-        if document.parent(target) != Some(parent) {
-            return Err(SignatureFailure::Misplaced);
+
+        let target = if uri.is_empty() {
+            let root = document
+                .root_element()
+                .map_err(|_| SignatureFailure::Misplaced)?;
+            if parent != root {
+                return Err(SignatureFailure::Misplaced);
+            }
+            root
+        } else {
+            let target = uri
+                .strip_prefix('#')
+                .and_then(|id| self.ids.get(id).copied())
+                .ok_or(SignatureFailure::Misplaced)?;
+            if document.parent(target) != Some(parent) {
+                return Err(SignatureFailure::Misplaced);
+            }
+            target
+        };
+
+        let expected = only(document, reference, "DigestValue")
+            .map(|node| document.text(node))
+            .ok_or(SignatureFailure::MissingReference)?;
+        let value = only(document, signature, "SignatureValue")
+            .and_then(|node| decode(&document.text(node)))
+            .ok_or(SignatureFailure::Value)?;
+        let key = public_key(document, signature).ok_or(SignatureFailure::MissingCertificate)?;
+
+        let checked = Checked {
+            target,
+            signed_info,
+            enveloped: uri.is_empty().then_some(signature),
+            expected: expected.trim(),
+            value: &value,
+            key: &key,
+        };
+
+        let failure = match checked.run(document) {
+            Ok(()) => return Ok(target),
+            Err(failure) => failure,
+        };
+
+        match standalone(document, signature, uri) {
+            Some((alone, target, signed_info))
+                if checked_alone(&checked, &alone, target, signed_info) =>
+            {
+                Ok(checked.target)
+            }
+            _ => Err(failure),
         }
-        target
-    };
-
-    let expected = only(document, reference, "DigestValue")
-        .map(|node| document.text(node))
-        .ok_or(SignatureFailure::MissingReference)?;
-    let value = only(document, signature, "SignatureValue")
-        .and_then(|node| decode(&document.text(node)))
-        .ok_or(SignatureFailure::Value)?;
-    let key = public_key(document, signature).ok_or(SignatureFailure::MissingCertificate)?;
-
-    let checked = Checked {
-        target,
-        signed_info,
-        enveloped: uri.is_empty().then_some(signature),
-        expected: expected.trim(),
-        value: &value,
-        key: &key,
-    };
-
-    let failure = match checked.run(document) {
-        Ok(()) => return Ok(target),
-        Err(failure) => failure,
-    };
-
-    match standalone(document, signature, uri) {
-        Some((alone, target, signed_info))
-            if checked_alone(&checked, &alone, target, signed_info) =>
-        {
-            Ok(checked.target)
-        }
-        _ => Err(failure),
     }
 }
 

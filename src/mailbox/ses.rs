@@ -61,26 +61,26 @@ impl MailboxDriver for SesDriver {
         let prefix = mailbox.drivers.aws_ses.prefix.trim_end_matches('/');
         let mut keys = disk.files(prefix);
         let mut emails = Vec::new();
-        let mut taken = 0;
 
-        while taken < mailbox.batch_size
+        while emails.len() < mailbox.batch_size as usize
             && let Some(key) = keys.try_next().await?
         {
-            taken += 1;
-
-            // An oversized or broken object is left in place and must not hide the rest.
-            let email = match disk.get(&key).await {
-                Ok(raw) => parse(&raw, &key),
-                Err(error) => Err(error),
-            };
-
-            match email {
-                Ok(email) => {
-                    self.seen.insert(&email.message_id, &key);
-                    emails.push(email);
+            // A failed download is retried later and takes no place in the batch.
+            let raw = match disk.get(&key).await {
+                Ok(raw) => raw,
+                Err(error) => {
+                    tracing::error!(%error, "Failed to read a stored email.");
+                    continue;
                 }
-                Err(error) => tracing::error!(%error, "Failed to read a stored email."),
-            }
+            };
+            // An object that will never parse is handed over empty, so that it is moved.
+            let email = parse(&raw, &key).unwrap_or_else(|error| {
+                tracing::error!(%error, "Failed to parse a stored email.");
+                InboundEmailData::new(key.as_str(), "", "", "")
+            });
+
+            self.seen.insert(&email.message_id, &key);
+            emails.push(email);
         }
 
         Ok(emails)

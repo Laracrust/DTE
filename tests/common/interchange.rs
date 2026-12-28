@@ -26,6 +26,21 @@ pub fn certification() -> Application {
         .create()
 }
 
+/// [`certification`] for the company the envelope of the ground truth is sent to.
+pub fn recipient() -> Application {
+    crate::common::configure()
+        .with_config(|config, _| {
+            let dte = config.section_mut::<DteConfig>();
+            dte.environment = Some("certification".to_owned());
+            dte.certificate.password = Some("password".to_owned());
+            let mut issuer = crate::common::issuer();
+            issuer.rut = crate::common::rut("60803000-K");
+            dte.company = Some(CompanyData::new(issuer));
+        })
+        .refresh_database()
+        .create()
+}
+
 /// Eight signed documents sent to 60803000-K.
 pub fn envelope() -> String {
     from_latin1(ENVELOPE)

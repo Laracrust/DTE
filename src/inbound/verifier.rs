@@ -28,7 +28,9 @@ impl DteAuthenticityVerifier {
         let answer = SoapGateway
             .advanced_status(issuer, receiver, kind, folio, issued_on, amount_total)
             .await?;
-        let document = XmlDocument::parse(answer.trim())?;
+        // An unreadable answer is SII's failure, never a defect of the received message.
+        let document = XmlDocument::parse(answer.trim())
+            .map_err(|error| DteError::SiiRequest(error.to_string()))?;
         let state = document
             .find_by_name("CODIGO_ESTADO")
             .first()

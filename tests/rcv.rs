@@ -346,3 +346,23 @@ async fn phantom_purchases_follow_the_dates_of_the_export(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test(app = app)]
+async fn a_forged_row_does_not_hide_a_registered_purchase(app: Application) -> laravel::Result<()> {
+    app.travel_to("2026-01-11T12:00:00Z".parse::<Timestamp>()?);
+    let planted = inbound(10, InboundDteStatus::Forged).await?;
+    let export = [PURCHASES.to_owned(), row(33, 10, "500", "07-01-2026")].concat();
+
+    let report = sync_rcv(export.as_bytes(), RcvType::Purchases, Some(company()), None).await?;
+
+    assert_eq!(
+        (report.phantoms, report.matched, report.discrepancies),
+        (1, 0, 0)
+    );
+    let stored = SiiInboundDocument::find_or_fail(planted.id).await?;
+    assert_eq!(stored.status, InboundDteStatus::PhantomPending);
+    assert_eq!(stored.amount_total, 500);
+    assert!(stored.sii_interchange_log_id.is_none() && stored.received_at.is_some());
+
+    Ok(())
+}

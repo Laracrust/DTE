@@ -13,6 +13,13 @@ use crate::error::DteError;
 /// Deepest nesting accepted; SII documents stay below twenty levels.
 const MAX_DEPTH: u32 = 64;
 
+/// Limits of XML written by strangers. The parser compares attributes and namespace declarations
+/// one by one, so their number decides its cost; SII documents stay far below each limit.
+const MAX_TAG_BYTES: usize = 4096;
+const MAX_TAG_ATTRIBUTES: usize = 32;
+const MAX_NAMESPACES_IN_SCOPE: usize = 32;
+const MAX_ELEMENTS: usize = 300_000;
+
 /// A parsed XML document that remembers its declaration.
 ///
 /// Parsing refuses DTDs and very deep input, so it is safe for XML received from outside.
@@ -45,6 +52,17 @@ impl XmlDocument {
             version: pseudo_attribute(declaration, "version").unwrap_or_else(|| "1.0".to_owned()),
             encoding: pseudo_attribute(declaration, "encoding"),
         })
+    }
+
+    /// Parses XML written by a stranger: [`parse`](Self::parse) after a linear check of the size
+    /// of each start tag, its attributes, the namespaces in scope and the number of elements.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DteError::InvalidXml`] for input above a limit, and what `parse` rejects.
+    pub fn parse_external(xml: &str) -> Result<Self, DteError> {
+        check_limits(xml)?;
+        Self::parse(xml)
     }
 
     /// Parses the bytes of a file, decoding the ISO-8859-1 or UTF-8 its declaration names.
@@ -376,6 +394,83 @@ impl XmlDocument {
             _ => {}
         }
     }
+}
+
+/// Refuses input above the limits, reading it once. Malformed input is left to the parser.
+fn check_limits(xml: &str) -> Result<(), DteError> {
+    let over = |what: &str| DteError::InvalidXml(format!("above the limit of {what}"));
+    // The namespace declarations of each open element.
+    let mut open: Vec<usize> = Vec::new();
+    let (mut at, mut elements, mut in_scope) = (0, 0, 0);
+
+    while let Some(found) = xml[at..].find('<') {
+        at += found;
+        let rest = &xml[at..];
+        // Comments, CDATA and instructions may hold `<`: jump over them.
+        let opaque = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")]
+            .into_iter()
+            .find(|(start, _)| rest.starts_with(start));
+
+        if let Some((start, end)) = opaque {
+            at += rest[start.len()..]
+                .find(end)
+                .map_or(rest.len(), |found| start.len() + found + end.len());
+        } else if rest.starts_with("</") {
+            in_scope -= open.pop().unwrap_or(0);
+            at += 2;
+        } else if rest.starts_with("<!") {
+            // A DTD, which the parser refuses.
+            at += 2;
+        } else {
+            let tag = rest.as_bytes();
+            let (mut quote, mut attributes, mut namespaces, mut end) = (None, 0, 0, None);
+
+            // Only what stands outside quotes counts: `=` per attribute, ` xmlns` per namespace.
+            for (index, &byte) in tag.iter().enumerate().take(MAX_TAG_BYTES) {
+                match (quote, byte) {
+                    (Some(expected), _) if byte == expected => quote = None,
+                    (Some(_), _) => {}
+                    (None, b'"' | b'\'') => quote = Some(byte),
+                    (None, b'=') => attributes += 1,
+                    (None, b'>') => {
+                        end = Some(index);
+                        break;
+                    }
+                    (None, b'x')
+                        if tag[index..].starts_with(b"xmlns")
+                            && tag[index - 1].is_ascii_whitespace() =>
+                    {
+                        namespaces += 1;
+                    }
+                    _ => {}
+                }
+            }
+            let Some(end) = end else {
+                if tag.len() > MAX_TAG_BYTES {
+                    return Err(over("bytes in a start tag"));
+                }
+                break;
+            };
+
+            elements += 1;
+            if elements > MAX_ELEMENTS {
+                return Err(over("elements"));
+            }
+            if attributes > MAX_TAG_ATTRIBUTES {
+                return Err(over("attributes of an element"));
+            }
+            if in_scope + namespaces > MAX_NAMESPACES_IN_SCOPE {
+                return Err(over("namespaces in scope"));
+            }
+            if tag[end - 1] != b'/' {
+                in_scope += namespaces;
+                open.push(namespaces);
+            }
+            at += end;
+        }
+    }
+
+    Ok(())
 }
 
 /// Joins a prefix and a local name.

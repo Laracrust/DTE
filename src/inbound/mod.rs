@@ -10,17 +10,25 @@ mod verifier;
 
 pub use verifier::DteAuthenticityVerifier;
 
+use std::any::Any;
+use std::sync::Arc;
+
+use laracrust_rut::Rut;
 use laravel::db;
 use laravel::model::create;
+use sha1::{Digest, Sha1};
 
+use crate::config::DteConfig;
+use crate::contracts::TenantResolver;
 use crate::data::InboundEmailData;
 use crate::error::DteError;
 use crate::mailbox::MAX_XML_BYTES;
 use crate::models::{SiiInboundDocument, SiiInterchangeLog};
-use crate::xml::{NodeId, XmlDocument, verify};
+use crate::xml::{NodeId, Verifier, XmlDocument};
 
 /// Processes one email: an `EnvioDTE` stores its documents, a `RespuestaDTE` updates ours.
-/// Returns the documents stored or updated. A `message_id` already processed does nothing.
+/// Returns the documents stored or updated. The same XML under the same `message_id` does nothing
+/// a second time.
 ///
 /// # Errors
 ///
@@ -31,12 +39,10 @@ pub async fn process_inbound(email: &InboundEmailData) -> laravel::Result<Vec<Si
         return Err(refused("the XML is too large").into());
     }
 
-    let message_id = column(&email.message_id);
-
-    if !message_id.is_empty()
+    if let Some(message_id) = dedup_key(email)
         && SiiInterchangeLog::query()
             .use_write_connection()
-            .filter(SiiInterchangeLog::message_id.eq(message_id.clone()))
+            .filter(SiiInterchangeLog::message_id.eq(message_id))
             .first()
             .await?
             .is_some()
@@ -44,12 +50,11 @@ pub async fn process_inbound(email: &InboundEmailData) -> laravel::Result<Vec<Si
         return Ok(Vec::new());
     }
 
-    let xml = XmlDocument::parse(&email.xml_attachment)?;
-    let root = xml.root_element()?;
+    // Parsing and signature checks are CPU work that would stall the async runtime.
+    let attachment = email.xml_attachment.clone();
 
-    match xml.name(root) {
-        Some("EnvioDTE") => {
-            let envelope = documents::read(&xml, root)?;
+    match laravel::task::spawn_blocking(move || read(&attachment)).await?? {
+        Message::Envelope(envelope) => {
             let checked = documents::check(envelope).await?;
 
             db::transaction(async |_| {
@@ -59,8 +64,8 @@ pub async fn process_inbound(email: &InboundEmailData) -> laravel::Result<Vec<Si
             })
             .await
         }
-        Some("RespuestaDTE") => {
-            let answer = response::read(&xml, root)?;
+        Message::Response(answer) => {
+            tenant(&answer.issuer).await?;
 
             db::transaction(async |_| {
                 log(email, &answer.issuer.format_basic()).await?;
@@ -70,15 +75,64 @@ pub async fn process_inbound(email: &InboundEmailData) -> laravel::Result<Vec<Si
             })
             .await
         }
-        _ => Err(refused("unsupported root XML element").into()),
     }
+}
+
+/// What a message says, once its signatures were checked.
+enum Message {
+    Envelope(documents::Envelope),
+    Response(response::Response),
+}
+
+/// Parses the XML of a message and verifies its signatures.
+fn read(attachment: &str) -> Result<Message, DteError> {
+    let xml = XmlDocument::parse_external(attachment)?;
+    let root = xml.root_element()?;
+
+    match xml.name(root) {
+        Some("EnvioDTE") => documents::read(&Verifier::new(&xml)?, root).map(Message::Envelope),
+        Some("RespuestaDTE") => response::read(&Verifier::new(&xml)?, root).map(Message::Response),
+        _ => Err(refused("unsupported root XML element")),
+    }
+}
+
+/// The tenant of the RUT a message is addressed to. Without one, only the configured company is
+/// served, so that mail for a stranger never reaches SII or the database.
+async fn tenant(rut: &Rut) -> laravel::Result<Arc<dyn Any + Send + Sync>> {
+    let resolver = laravel::resolve::<dyn TenantResolver>().await?;
+
+    if let Some(tenant) = resolver.tenant(rut.clone()).await? {
+        return Ok(Arc::from(tenant));
+    }
+
+    let config = laravel::config();
+
+    match &config.section::<DteConfig>().company {
+        Some(company) if company.issuer.rut != *rut => Err(refused("unknown receiver").into()),
+        _ => Ok(Arc::new(())),
+    }
+}
+
+/// What makes a message the same one. The XML takes part: a `Message-ID` alone could be claimed
+/// in advance by another sender.
+fn dedup_key(email: &InboundEmailData) -> Option<String> {
+    let hash: String = Sha1::digest(email.xml_attachment.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    let message_id = column(&email.message_id);
+
+    // 214 characters leave room for `#` and the hash in the column.
+    (!message_id.is_empty()).then(|| {
+        let message_id: String = message_id.chars().take(214).collect();
+        format!("{message_id}#{hash}")
+    })
 }
 
 /// Records the email; the unique `message_id` stops an overlapping run here.
 async fn log(email: &InboundEmailData, recipient: &str) -> laravel::Result<i64> {
-    let message_id = column(&email.message_id);
     let log = create!(SiiInterchangeLog {
-        message_id: (!message_id.is_empty()).then_some(message_id),
+        message_id: dedup_key(email),
         direction: "in",
         kind: "email",
         sender: column(&email.sender),
@@ -93,7 +147,8 @@ async fn log(email: &InboundEmailData, recipient: &str) -> laravel::Result<i64> 
 
 /// Fits text a stranger wrote into a `string` column.
 fn column(text: &str) -> String {
-    text.chars().take(255).collect()
+    // PostgreSQL refuses NUL, which would make the message fail for ever.
+    text.chars().filter(|&c| c != '\0').take(255).collect()
 }
 
 fn refused(why: &str) -> DteError {
@@ -101,12 +156,13 @@ fn refused(why: &str) -> DteError {
 }
 
 /// Returns `node` after its signature, referenced by its `ID`, is found to cover it.
-fn signed(xml: &XmlDocument, node: NodeId) -> Result<NodeId, DteError> {
-    let id = xml
+fn signed(verifier: &Verifier<'_>, node: NodeId) -> Result<NodeId, DteError> {
+    let id = verifier
+        .document
         .attribute(node, "ID")
         .ok_or_else(|| refused("a signed element has no ID"))?;
 
-    if verify(xml, Some(id))? != node {
+    if verifier.verify(Some(id))? != node {
         return Err(refused("a signature covers another element"));
     }
 

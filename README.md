@@ -849,7 +849,12 @@ The crate ships guidelines and skills for AI agents in `resources/boost` (set up
 ## Security
 
 * Folios are sequential numbers: they reveal business activity by law, so hiding ids is pointless.
-* XML received from outside is parsed without DTDs, with bounded depth and size, and signatures are checked against the element that is read.
+* XML received from outside is parsed without DTDs, with bounded depth and size (including the attributes and namespaces of each element), and signatures are checked against the element that is read.
+* **A signature does not say who signed.** It is checked with the certificate that travels inside the message, so anyone can make a key, sign, and pass: it proves the content was not altered, nothing more. Received documents are confirmed with SII, but a `RespuestaDTE` is not: whoever knows the folio and RUTs of a document you issued can mail an answer that stamps `accepted_at` or `rejected_at`. Treat those stamps as unverified notices, and confirm with SII before you act on them.
+* Mail is only processed for the configured company, or for the RUTs your `TenantResolver` knows. With a resolver, return a tenant only for your own RUTs: for `None`, mail to any RUT but the configured company is refused.
+* The `From` of an email is not verified. Receipts go to the address your `ExchangeDirectory` knows for the issuer, and only without one to the `From`.
+* `dte:fetch-mailbox` also marks as read a message that can never be processed (no XML, malformed, refused or badly signed) and logs it. Only failures of the database, SII or the network leave a message unread for the next run.
+* When a CAF file is uploaded by a user, validate it with `ValidCaf::new().issuer(..)`, naming the RUT of the company that uploads it. Without the issuer check, the file of another company is accepted.
 * Keys, passwords and tokens stay out of `Debug` output, logs, errors and events.
 * Terminal documents can't be changed.
 * Never commit certificates or CAF keys.

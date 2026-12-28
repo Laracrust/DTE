@@ -7,13 +7,12 @@ use laracrust_rut::Rut;
 use laravel::model::{create, update};
 use laravel::time::civil::Date;
 
-use super::{DteAuthenticityVerifier, child, refused, signed, text};
-use crate::contracts::TenantResolver;
+use super::{DteAuthenticityVerifier, child, refused, signed, tenant, text};
 use crate::enums::{DteType, InboundDteStatus};
 use crate::error::DteError;
 use crate::events::{InboundDteReceived, InboundForgedDteReceived};
 use crate::models::{SiiInboundDocument, SiiInboundDocumentPayload};
-use crate::xml::{NodeId, XmlDocument};
+use crate::xml::{NodeId, SIGNATURE_NAMESPACE, Verifier};
 
 /// Most documents SII allows in one envelope.
 const MAX_DOCUMENTS: usize = 2000;
@@ -42,8 +41,9 @@ pub(super) struct Checked {
 }
 
 /// Verifies the envelope and every document signature and reads their headers.
-pub(super) fn read(xml: &XmlDocument, root: NodeId) -> Result<Envelope, DteError> {
-    let set = signed(xml, child(xml, root, "SetDTE")?)?;
+pub(super) fn read(verifier: &Verifier<'_>, root: NodeId) -> Result<Envelope, DteError> {
+    let xml = verifier.document;
+    let set = signed(verifier, child(xml, root, "SetDTE")?)?;
     let receiver = rut(&text(xml, set, &["Caratula", "RutReceptor"])?)?;
     let dtes = xml.children_named(set, "DTE");
 
@@ -53,7 +53,7 @@ pub(super) fn read(xml: &XmlDocument, root: NodeId) -> Result<Envelope, DteError
 
     let documents = dtes
         .into_iter()
-        .map(|dte| read_document(xml, dte))
+        .map(|dte| read_document(verifier, dte))
         .collect::<Result<_, _>>()?;
 
     Ok(Envelope {
@@ -62,18 +62,22 @@ pub(super) fn read(xml: &XmlDocument, root: NodeId) -> Result<Envelope, DteError
     })
 }
 
-fn read_document(xml: &XmlDocument, dte: NodeId) -> Result<Received, DteError> {
-    let body = xml
-        .child_elements(dte)
-        .into_iter()
-        .find(|&node| {
-            matches!(
-                xml.name(node),
+fn read_document(verifier: &Verifier<'_>, dte: NodeId) -> Result<Received, DteError> {
+    let xml = verifier.document;
+    // Anything else would be stored and offered as part of the document without being signed.
+    let body = match xml.child_elements(dte).as_slice() {
+        &[body, signature]
+            if matches!(
+                xml.name(body),
                 Some("Documento" | "Liquidacion" | "Exportaciones")
-            )
-        })
-        .ok_or_else(|| refused("a DTE has no document"))?;
-    let header = child(xml, signed(xml, body)?, "Encabezado")?;
+            ) && xml.name(signature) == Some("Signature")
+                && xml.namespace(signature) == Some(SIGNATURE_NAMESPACE) =>
+        {
+            body
+        }
+        _ => return Err(refused("a DTE is not one document and its signature")),
+    };
+    let header = child(xml, signed(verifier, body)?, "Encabezado")?;
     let code = number::<u8>(&text(xml, header, &["IdDoc", "TipoDTE"])?)?;
 
     Ok(Received {
@@ -98,14 +102,7 @@ fn number<T: std::str::FromStr>(text: &str) -> Result<T, DteError> {
 
 /// Finds the tenant and asks SII about each document, before anything is written.
 pub(super) async fn check(envelope: Envelope) -> laravel::Result<Checked> {
-    let tenant: Arc<dyn Any + Send + Sync> = match laravel::resolve::<dyn TenantResolver>()
-        .await?
-        .tenant(envelope.receiver.clone())
-        .await?
-    {
-        Some(tenant) => Arc::from(tenant),
-        None => Arc::new(()),
-    };
+    let tenant = tenant(&envelope.receiver).await?;
     let mut documents = Vec::new();
 
     for document in envelope.documents {

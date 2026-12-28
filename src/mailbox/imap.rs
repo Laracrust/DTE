@@ -157,7 +157,11 @@ where
             continue;
         };
         let Some(message) = MessageParser::default().parse(raw) else {
+            // Handed over empty, so that it is marked read instead of filling every batch.
             tracing::error!(uid, "An IMAP message could not be parsed.");
+            let message_id = format!("imap-uid-{uid}");
+            seen.insert(&message_id, &uid.to_string());
+            emails.push(InboundEmailData::new(message_id, "", "", ""));
             continue;
         };
         let message_id = message
@@ -175,7 +179,7 @@ where
             message_id,
             sender,
             message.subject().unwrap_or_default(),
-            XmlExtractor::extract_from_raw(&MailParser, raw)?,
+            XmlExtractor::extract_from_raw(&MailParser, raw).unwrap_or_default(),
         ));
     }
 
@@ -285,6 +289,24 @@ mod tests {
         assert!(emails[0].xml_attachment.ends_with("<A/>"));
         assert!(commands.iter().any(|c| c.contains("BODY.PEEK[]")));
         assert!(commands.iter().any(|c| c == "UID STORE 7 +FLAGS (\\Seen)"));
+    }
+
+    #[tokio::test]
+    async fn an_unparseable_message_is_handed_over_to_be_marked() {
+        let (near, far) = tokio::io::duplex(4096);
+        let server = tokio::spawn(serve(far, ""));
+        let mut client = Client::new(near);
+        client.read_response().await.expect("greeting");
+        let mut session = client.login("u", "p").await.expect("login");
+
+        let emails = fetch_unseen(&mut session, 1, &Seen::default())
+            .await
+            .expect("fetch");
+        drop(session);
+        server.await.expect("server");
+
+        assert_eq!(emails.len(), 1);
+        assert!(emails[0].xml_attachment.is_empty());
     }
 
     #[test]

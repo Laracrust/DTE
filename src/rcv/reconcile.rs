@@ -11,7 +11,7 @@ use crate::data::RcvRecord;
 use crate::enums::{DteStatus, InboundDteStatus, RcvType};
 use crate::error::DteError;
 use crate::events::{DteAltered, DteOrphaned, DteUnregistered, TrackedDocument};
-use crate::models::{SiiDte, SiiInboundDocument};
+use crate::models::{SiiDte, SiiInboundDocument, SiiInboundDocumentPayload};
 
 /// What a reconciliation found.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -103,7 +103,10 @@ async fn inbound(
         .first()
         .await?;
 
-    if let Some(model) = model {
+    // A row SII denied came from an email anyone could write: it never hides the registered one.
+    let forged = |model: &SiiInboundDocument| model.status == InboundDteStatus::Forged;
+
+    if let Some(model) = model.as_ref().filter(|model| !forged(model)).cloned() {
         // The "Fecha Acuse" column is SII's knowledge, not our decision: no state is written.
         if model.amount_total != record.amount_total {
             return altered(TrackedDocument::Received(Box::new(model)), record, report).await;
@@ -127,17 +130,38 @@ async fn inbound(
         None => None,
     };
 
-    create!(SiiInboundDocument {
-        issuer: record.issuer,
-        receiver: record.receiver,
-        document_type: record.document_type.code() as u8,
-        folio,
-        issued_on,
-        amount_total: record.amount_total,
-        status: InboundDteStatus::PhantomPending,
-        received_at,
-    })
-    .await?;
+    match model {
+        Some(mut planted) => {
+            update!(SiiInboundDocumentPayload::query()
+                .filter(SiiInboundDocumentPayload::sii_inbound_document_id.eq(planted.id))
+            {
+                xml: None::<String>,
+            })
+            .await?;
+            update!(planted {
+                sii_interchange_log_id: None::<i64>,
+                issued_on,
+                amount_total: record.amount_total,
+                status: InboundDteStatus::PhantomPending,
+                received_at,
+                validated_at: None::<Timestamp>,
+            })
+            .await?;
+        }
+        None => {
+            create!(SiiInboundDocument {
+                issuer: record.issuer,
+                receiver: record.receiver,
+                document_type: record.document_type.code() as u8,
+                folio,
+                issued_on,
+                amount_total: record.amount_total,
+                status: InboundDteStatus::PhantomPending,
+                received_at,
+            })
+            .await?;
+        }
+    }
     report.phantoms += 1;
 
     Ok(())

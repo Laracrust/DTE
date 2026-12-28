@@ -191,7 +191,7 @@ impl MailboxDriver for Inbox {
 static READ: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Emails of these senders, all with an unusable XML except the one of `done`, whose message was
-/// already processed.
+/// already processed. An unusable message can never succeed, so it is marked read too.
 struct InboxProvider;
 
 impl ServiceProvider for InboxProvider {
@@ -225,7 +225,8 @@ async fn only_processed_or_refused_senders_are_marked_read(
     app: Application,
 ) -> laravel::Result<()> {
     create!(SiiInterchangeLog {
-        message_id: Some("done".to_owned()),
+        // The Message-ID and the SHA-1 of "junk".
+        message_id: Some("done#c911297212d955d650502555d84de2c922b6e4f9".to_owned()),
         direction: "in",
         kind: "email",
         sender: "x",
@@ -237,14 +238,14 @@ async fn only_processed_or_refused_senders_are_marked_read(
         .await
         .assert_successful()
         .assert_error_output_contains("Processed: 1. Failed: 1.");
-    assert_eq!(*READ.lock().unwrap(), ["done", "role", "free"]);
+    assert_eq!(*READ.lock().unwrap(), ["done", "bad", "role", "free"]);
 
     READ.lock().unwrap().clear();
     app.command("dte:fetch-mailbox --sender=ventas")
         .await
         .assert_successful();
-    // Asked for, the role address is processed and, its XML being junk, stays unread.
-    assert_eq!(*READ.lock().unwrap(), ["free"]);
+    // Asked for, the role address is processed and, its XML being junk, marked read.
+    assert_eq!(*READ.lock().unwrap(), ["role", "free"]);
 
     Ok(())
 }
@@ -357,6 +358,35 @@ async fn ses_moves_a_processed_message(_app: Application) -> laravel::Result<()>
     assert_eq!(emails[0].xml_attachment, XML);
     disk.assert_missing("emails/unread/key-1").await;
     disk.assert_exists("emails/read/key-1").await;
+
+    Ok(())
+}
+
+#[cfg(feature = "ses")]
+fn one_at_a_time() -> Application {
+    common::configure()
+        .with_config(|config, _| {
+            config.section_mut::<DteConfig>().mailbox.batch_size = 1;
+        })
+        .create()
+}
+
+#[cfg(feature = "ses")]
+#[laravel::test(app = one_at_a_time)]
+async fn ses_hands_over_an_unreadable_object_so_it_can_be_moved(
+    _app: Application,
+) -> laravel::Result<()> {
+    use laravel::storage;
+
+    let disk = storage::fake("local")?;
+    disk.put("emails/unread/key-0", "").await?;
+    let driver = mailbox::SesDriver::on(storage::disk("local")?);
+
+    let emails = driver.unread().await?;
+    driver.mark_as_read(&emails[0]).await?;
+
+    assert_eq!(emails[0].xml_attachment, "");
+    disk.assert_missing("emails/unread/key-0").await;
 
     Ok(())
 }

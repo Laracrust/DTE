@@ -200,3 +200,52 @@ async fn phantoms_are_rejected_inside_the_legal_window(app: Application) -> lara
 
     Ok(())
 }
+
+struct Directory;
+
+#[async_trait::async_trait]
+impl laracrust_dte::ExchangeDirectory for Directory {
+    async fn exchange_email(&self, _rut: &laracrust_dte::Rut) -> laravel::Result<Option<String>> {
+        Ok(Some("registered@vendor.cl".to_owned()))
+    }
+}
+
+struct DirectoryProvider;
+
+impl laravel::foundation::ServiceProvider for DirectoryProvider {
+    fn register(&self, app: &mut laravel::container::Registrar) {
+        app.singleton_as(async |_app| {
+            Ok(std::sync::Arc::new(Directory)
+                as std::sync::Arc<dyn laracrust_dte::ExchangeDirectory>)
+        });
+    }
+}
+
+fn directory() -> Application {
+    common::configure()
+        .with_config(|config, _| {
+            let dte = config.section_mut::<laracrust_dte::DteConfig>();
+            dte.environment = Some("certification".to_owned());
+            dte.certificate.password = Some("password".to_owned());
+        })
+        .with_providers(|providers| {
+            providers.add(DirectoryProvider);
+        })
+        .refresh_database()
+        .create()
+}
+
+#[laravel::test(app = directory)]
+async fn the_receipt_goes_to_the_registered_address(_app: Application) -> laravel::Result<()> {
+    let _http = sii("", 0).await?;
+    let mails = mail::fake();
+    let mut document = received(InboundDteStatus::Received).await?;
+
+    document
+        .accept(&common::rut("11111111-1"), "here", &certificate()?, None)
+        .await?;
+
+    mails.assert_queued_to::<RespuestaDteMail>("registered@vendor.cl");
+
+    Ok(())
+}

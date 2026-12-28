@@ -10,6 +10,7 @@ mod xsd;
 pub use document::{NodeId, XmlDocument};
 pub use signer::{sign, sign_root};
 pub use timbre::{private_key_from_pem, sign_timbre};
+pub(crate) use verifier::Verifier;
 pub use verifier::{SignatureFailure, verify};
 pub use writer::XmlWriter;
 pub use xsd::XsdValidator;

@@ -4,7 +4,7 @@ mod common;
 #[path = "common/interchange.rs"]
 mod interchange;
 
-use interchange::{certification, email, envelope, sii};
+use interchange::{certification, email, envelope, recipient, sii};
 use laracrust_dte::certificate::DigitalCertificate;
 use laracrust_dte::events::{InboundDteReceived, InboundForgedDteReceived};
 use laracrust_dte::mailbox::MAX_XML_BYTES;
@@ -23,7 +23,7 @@ async fn documents() -> laravel::Result<Vec<SiiInboundDocument>> {
         .collect())
 }
 
-#[laravel::test(app = certification)]
+#[laravel::test(app = recipient)]
 async fn a_signed_envelope_stores_its_documents_once(_app: Application) -> laravel::Result<()> {
     let http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
     let events = event::fake();
@@ -66,7 +66,7 @@ async fn a_signed_envelope_stores_its_documents_once(_app: Application) -> larav
     Ok(())
 }
 
-#[laravel::test(app = certification)]
+#[laravel::test(app = recipient)]
 async fn what_sii_denies_is_forged_and_never_answered(_app: Application) -> laravel::Result<()> {
     let http = sii("<CODIGO_ESTADO>2</CODIGO_ESTADO>", 0).await?;
     let events = event::fake();
@@ -97,7 +97,7 @@ fn certificate() -> laravel::Result<DigitalCertificate> {
     )?)
 }
 
-#[laravel::test(app = certification)]
+#[laravel::test(app = recipient)]
 async fn nothing_is_stored_when_sii_gives_no_verdict(_app: Application) -> laravel::Result<()> {
     let _http = sii("<ESTADO>-1</ESTADO>", 0).await?;
 
@@ -113,7 +113,7 @@ async fn nothing_is_stored_when_sii_gives_no_verdict(_app: Application) -> larav
     Ok(())
 }
 
-#[laravel::test(app = certification)]
+#[laravel::test(app = recipient)]
 async fn hostile_input_is_refused_without_panic(_app: Application) -> laravel::Result<()> {
     let _http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
     let deep = format!("{}{}", "<a>".repeat(100_000), "</a>".repeat(100_000));
@@ -186,6 +186,179 @@ async fn an_answer_stamps_only_what_that_receiver_got(_app: Application) -> lara
         error.downcast_ref::<DteError>(),
         Some(DteError::InvalidSignature(_))
     ));
+
+    Ok(())
+}
+
+/// A `RespuestaDTE` signed by a key anyone can make.
+fn signed_answer(received: &str, results: usize) -> laravel::Result<String> {
+    let result = "<ResultadoDTE><TipoDTE>33</TipoDTE><Folio>1</Folio><EstadoDTE>0</EstadoDTE>\
+                  </ResultadoDTE>";
+    let mut xml = XmlDocument::parse(&format!(
+        "<RespuestaDTE xmlns=\"http://www.sii.cl/SiiDte\"><Resultado ID=\"R1\"><Caratula>\
+         <RutResponde>11111111-1</RutResponde><RutRecibe>{received}</RutRecibe></Caratula>{}\
+         </Resultado></RespuestaDTE>",
+        result.repeat(results)
+    ))?;
+    sign(&mut xml, "R1", &certificate()?)?;
+
+    Ok(xml.to_xml())
+}
+
+/// Signs the `SetDTE` of the ground truth again after `change`, as a hostile sender would.
+fn resigned(change: impl Fn(&str) -> String) -> laravel::Result<String> {
+    let envelope = envelope();
+    let end = envelope.find("</SetDTE>").expect("a set") + "</SetDTE>".len();
+    let close = envelope.rfind("</EnvioDTE>").expect("a root");
+    let unsigned = format!("{}\n{}", &envelope[..end], &envelope[close..]);
+    let mut xml = XmlDocument::parse(&change(&unsigned))?;
+    sign(&mut xml, "SetDoc", &certificate()?)?;
+
+    Ok(xml.to_xml())
+}
+
+fn is_refused(outcome: laravel::Result<Vec<SiiInboundDocument>>) -> bool {
+    outcome.is_err_and(|error| {
+        matches!(
+            error.downcast_ref::<DteError>(),
+            Some(DteError::Inbound(_) | DteError::InvalidXml(_))
+        )
+    })
+}
+
+#[laravel::test(app = recipient)]
+async fn a_costly_start_tag_is_refused_before_parsing(_app: Application) -> laravel::Result<()> {
+    let attributes: String = (0..60_000).map(|n| format!(" a{n}=\"\"")).collect();
+    let spaces: String = (0..30_000).map(|n| format!(" xmlns:n{n}=\"u\"")).collect();
+    let cases = [
+        format!("<EnvioDTE{attributes}/>"),
+        format!("<EnvioDTE{spaces}>{}</EnvioDTE>", "<n0:a/>".repeat(200_000)),
+        format!("<EnvioDTE>{}</EnvioDTE>", "<a/>".repeat(1_000_000)),
+    ];
+
+    for (index, xml) in cases.iter().enumerate() {
+        let started = std::time::Instant::now();
+        let error = process_inbound(&email("a@x", xml)).await.unwrap_err();
+
+        assert!(error.to_string().contains("limit"), "case {index}: {error}");
+        assert!(started.elapsed().as_secs() < 2, "case {index}");
+    }
+
+    Ok(())
+}
+
+/// A valid envelope with `count` signed documents and `filler` elements beside them.
+fn bulk(count: u32, filler: usize) -> laravel::Result<String> {
+    let certificate = certificate()?;
+    let mut documents = String::new();
+
+    for folio in 1..=count {
+        let mut dte = XmlDocument::parse(&format!(
+            "<DTE xmlns=\"http://www.sii.cl/SiiDte\"><Documento ID=\"F{folio}\"><Encabezado>\
+             <IdDoc><TipoDTE>33</TipoDTE><Folio>{folio}</Folio><FchEmis>2026-01-05</FchEmis>\
+             </IdDoc><Emisor><RUTEmisor>11111111-1</RUTEmisor></Emisor>\
+             <Totales><MntTotal>100</MntTotal></Totales></Encabezado></Documento></DTE>"
+        ))?;
+        sign(&mut dte, &format!("F{folio}"), &certificate)?;
+        documents.push_str(&dte.node_to_xml(dte.root_element()?));
+    }
+
+    let mut xml = XmlDocument::parse(&format!(
+        "<EnvioDTE xmlns=\"http://www.sii.cl/SiiDte\"><SetDTE ID=\"S\"><Caratula>\
+         <RutReceptor>60803000-K</RutReceptor></Caratula>{}{documents}</SetDTE></EnvioDTE>",
+        "<x/>".repeat(filler)
+    ))?;
+    sign(&mut xml, "S", &certificate)?;
+
+    Ok(xml.to_xml())
+}
+
+#[laravel::test(app = recipient)]
+async fn verifying_does_not_rescan_the_envelope_per_document(
+    _app: Application,
+) -> laravel::Result<()> {
+    // No verdict from SII: the run stops right after the signatures were checked.
+    let _http = sii("", 0).await?;
+    let xml = bulk(400, 150_000)?;
+    let started = std::time::Instant::now();
+
+    let error = process_inbound(&email("a@x", &xml)).await.unwrap_err();
+
+    let elapsed = started.elapsed();
+    assert!(error.to_string().contains("verification state"), "{error}");
+    assert!(elapsed.as_secs() < 10, "{elapsed:?}");
+
+    Ok(())
+}
+
+#[laravel::test(app = certification)]
+async fn an_unknown_receiver_is_refused_before_sii(_app: Application) -> laravel::Result<()> {
+    let http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+
+    assert!(is_refused(
+        process_inbound(&email("a@x", &envelope())).await
+    ));
+    assert!(is_refused(
+        process_inbound(&email("b@x", &signed_answer("22222222-2", 1)?)).await
+    ));
+    assert!(is_refused(
+        process_inbound(&email("c@x", &signed_answer("76123456-0", 2001)?)).await
+    ));
+    assert!(http.sent().is_empty());
+    assert_eq!(SiiInterchangeLog::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = recipient)]
+async fn a_dte_holds_one_document_and_one_signature(_app: Application) -> laravel::Result<()> {
+    let _http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+    let extras = [
+        "<Extra/>",
+        "<Documento><Encabezado/></Documento>",
+        "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"/>",
+    ];
+
+    for (index, extra) in extras.iter().enumerate() {
+        let xml = resigned(|xml| xml.replacen("</DTE>", &format!("{extra}</DTE>"), 1))?;
+
+        assert!(
+            is_refused(process_inbound(&email(&format!("{index}@x"), &xml)).await),
+            "{extra}"
+        );
+        assert!(documents().await?.is_empty());
+    }
+
+    assert_eq!(
+        process_inbound(&email("ok@x", &resigned(str::to_owned)?))
+            .await?
+            .len(),
+        8
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = recipient)]
+async fn a_claimed_message_id_does_not_hide_the_real_message(
+    _app: Application,
+) -> laravel::Result<()> {
+    let _http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+
+    process_inbound(&email("a@vendor", &signed_answer("60803000-K", 0)?)).await?;
+
+    assert_eq!(
+        process_inbound(&email("a@vendor", &envelope()))
+            .await?
+            .len(),
+        8
+    );
+    assert!(
+        process_inbound(&email("a@vendor", &envelope()))
+            .await?
+            .is_empty()
+    );
+    assert_eq!(SiiInterchangeLog::query().count().await?, 2);
 
     Ok(())
 }

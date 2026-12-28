@@ -492,3 +492,29 @@ fn an_application_schema_replaces_the_bundled_one() {
 
     assert_eq!(own, Ok(()));
 }
+
+#[test]
+fn every_sii_document_stays_within_the_limits_of_external_xml() {
+    let mut pending = vec![std::path::PathBuf::from("tests/fixtures")];
+    let mut checked = 0;
+
+    while let Some(path) = pending.pop() {
+        if path.is_dir() {
+            pending.extend(
+                std::fs::read_dir(path)
+                    .expect("a directory")
+                    .map(|entry| entry.expect("an entry").path()),
+            );
+        } else if path.extension().is_some_and(|extension| extension == "xml") {
+            let xml = laracrust_dte::encoding::from_latin1(&std::fs::read(&path).expect("a file"));
+            let limited = laracrust_dte::xml::XmlDocument::parse_external(&xml)
+                .err()
+                .is_some_and(|error| error.to_string().contains("limit"));
+
+            assert!(!limited, "{}", path.display());
+            checked += 1;
+        }
+    }
+
+    assert!(checked > 20, "{checked}");
+}

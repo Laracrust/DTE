@@ -5,6 +5,8 @@ use laravel::console::clap;
 
 use crate::config::DteConfig;
 use crate::contracts::MailboxDriver;
+use crate::data::InboundEmailData;
+use crate::error::DteError;
 use crate::inbound::process_inbound;
 use crate::mailbox;
 
@@ -62,12 +64,12 @@ impl FetchMailbox {
                     return Ok(());
                 }
 
-                process_inbound(&email).await?;
-                // Only now: a message that failed is read again on the next run.
-                driver.mark_as_read(&email).await?;
-                processed += 1;
-
-                Ok(())
+                if handle(&email).await? {
+                    processed += 1;
+                } else {
+                    failed += 1;
+                }
+                driver.mark_as_read(&email).await
             }
             .await;
 
@@ -87,6 +89,30 @@ impl FetchMailbox {
 
         Ok(())
     }
+}
+
+/// Processes one message: `false` when it can never succeed, so it is marked read and must not
+/// fill the next batch. A transient failure is returned, to leave the message unread.
+async fn handle(email: &InboundEmailData) -> laravel::Result<bool> {
+    let Err(error) = process_inbound(email).await else {
+        return Ok(true);
+    };
+
+    if !matches!(
+        error.downcast_ref::<DteError>(),
+        Some(
+            DteError::Inbound(_)
+                | DteError::InvalidXml(_)
+                | DteError::InvalidSignature(_)
+                | DteError::UnknownDocumentType(_)
+        )
+    ) {
+        return Err(error);
+    }
+
+    tracing::error!(message_id = %email.message_id, %error, "Refused an inbound DTE email.");
+
+    Ok(false)
 }
 
 /// Whether the address, bare or as `Name <address>`, has a denied prefix or domain.
