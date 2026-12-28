@@ -1,8 +1,10 @@
 //! Console commands.
 
 pub mod check_cafs;
+pub mod compile;
 pub mod make_fake_caf;
 pub mod make_fake_cert;
+pub mod purge;
 
 use laracrust_rut::Rut;
 

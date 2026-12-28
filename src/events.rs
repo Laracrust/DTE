@@ -8,6 +8,7 @@ use std::sync::Arc;
 use laracrust_rut::Rut;
 use laravel::event::Event;
 
+use crate::contracts::NewDocument;
 use crate::data::RcvRecord;
 use crate::enums::DteType;
 use crate::models::{SiiAecCession, SiiCaf, SiiDte, SiiDteEnvelope, SiiIecv, SiiInboundDocument};
@@ -45,8 +46,8 @@ events! {
     DteCompiling { dte: SiiDte },
     /// A document was stored.
     DteCreated { dte: SiiDte },
-    /// A document of this kind is about to be stored.
-    DteCreating { document_type: DteType },
+    /// A validated document is about to be stored.
+    DteCreating { document: NewDocument },
     /// A failed document went back to draft.
     DteFailed { dte: SiiDte },
     /// SII rejected a document.

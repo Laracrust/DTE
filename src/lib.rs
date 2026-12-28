@@ -52,12 +52,18 @@ pub mod testing;
 pub mod validation;
 pub mod xml;
 
+pub use builders::{
+    CorrectionTarget, CreditNoteBuilder, DebitNoteBuilder, DispatchGuideBuilder, DocumentBuilder,
+    DocumentKind, InvoiceBuilder, InvoiceLiquidationBuilder, NoteKind, PurchaseInvoiceBuilder,
+    ReceiptBuilder,
+};
 pub use certificate::DigitalCertificate;
 pub use config::DteConfig;
 pub use contracts::{
     Certifiable, CertificateResolver, Issuable, IssuerResolver, Itemable, MailboxDriver,
     MimeMessageParser, PdfRenderer, Receivable, SenderResolver, TenantResolver, TokenProvider,
 };
+pub use contracts::{DocumentStore, NewDocument};
 pub use data::{
     ActivityCode, CessionData, CompanyData, GlobalModifierData, IecvTrackStatus, InboundEmailData,
     IssuerData, Item, MimeMessage, MimePart, PaymentTermData, PdfData, RcvRecord, ReceiverData,
@@ -69,5 +75,7 @@ pub use enums::{
     SiiAuthState, SiiRut, SiiTaxes, TokenType,
 };
 pub use error::DteError;
+pub use jobs::CompileDte;
 pub use laracrust_rut::Rut;
+pub use lifecycle::compile;
 pub use provider::DteServiceProvider;

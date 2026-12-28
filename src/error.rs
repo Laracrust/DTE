@@ -173,6 +173,118 @@ pub enum DteError {
     #[status(500)]
     MissingPayload,
 
+    /// A builder input is not acceptable. PHP `InvalidArgumentException` or `OverflowException`.
+    #[error("{0}")]
+    #[status(422)]
+    InvalidInput(String),
+
+    /// The document has no receiver.
+    #[error("The DTE receiver has not been configured.")]
+    #[status(422)]
+    MissingReceiver,
+
+    /// The document has no lines.
+    #[error("The DTE must contain at least one item.")]
+    #[status(422)]
+    NoItems,
+
+    /// A total is below zero.
+    #[error("The DTE totals cannot be negative.")]
+    #[status(422)]
+    NegativeTotals,
+
+    /// The receiver lacks the business data SII asks of a company.
+    #[error("B2B documents require a receiver with a business activity, address, and commune.")]
+    #[status(422)]
+    IncompleteReceiver,
+
+    /// An affected invoice holds only exempt lines.
+    #[error("An invoice containing only exempt items must use document type 34.")]
+    #[status(422)]
+    ExemptItemsOnly,
+
+    /// A receipt holds an exempt line.
+    #[error("Electronic receipt type 39 cannot contain exempt items.")]
+    #[status(422)]
+    ExemptReceiptItems,
+
+    /// A note refers to nothing.
+    #[error("A {0} must contain at least one reference.")]
+    #[status(422)]
+    MissingReference(&'static str),
+
+    /// The invoice already has an annulment credit note.
+    #[error("The invoice [Folio {0}] already has an accepted or pending annulment credit note.")]
+    #[status(409)]
+    AlreadyAnnulled(String),
+
+    /// A builder of another kind was asked for.
+    #[error("DTE type [{0}] does not support retry with this builder.")]
+    #[status(422)]
+    NoRetry(u8),
+
+    /// The correction does not apply to this kind of document.
+    #[error("{0}")]
+    #[status(422)]
+    UnsupportedCorrection(String),
+
+    /// The document belongs to an envelope.
+    #[error("The DTE [{dte}] already belongs to envelope [{envelope}].")]
+    #[status(409)]
+    AlreadyInEnvelope {
+        /// Document key.
+        dte: i64,
+        /// Envelope key.
+        envelope: i64,
+    },
+
+    /// The document is in a final state.
+    #[error("The DTE [{dte}] is in a terminal state [{status}] and cannot be sent.{hint}")]
+    #[status(409)]
+    TerminalDocument {
+        /// Document key.
+        dte: i64,
+        /// Its status.
+        status: &'static str,
+        /// What to do instead.
+        hint: &'static str,
+    },
+
+    /// A draft cannot be sent.
+    #[error("The DTE [{0}] is a draft and cannot be sent. Build it with build() first.")]
+    #[status(409)]
+    DraftNotSendable(i64),
+
+    /// The document could not be compiled.
+    #[error("The DTE [{0}] is not compiled and cannot be sent.")]
+    #[status(409)]
+    NotCompiled(i64),
+
+    /// Another process is compiling the document.
+    #[error("The DTE document is already being processed.")]
+    #[status(409)]
+    AlreadyProcessing,
+
+    /// Only pending or building documents compile.
+    #[error("Only pending or building DTE documents may be compiled.")]
+    #[status(409)]
+    NotCompilable,
+
+    /// The document has no signed XML.
+    #[error("The model does not contain an XML payload.")]
+    #[status(404)]
+    MissingXml,
+
+    /// Envelopes are not available in this version yet.
+    #[error("Envelopes are not available yet: the document was not sent.")]
+    #[status(501)]
+    EnvelopesUnavailable,
+
+    /// Purging is refused outside local and certification.
+    #[error("Purging is not permitted in the [{0}] environment.")]
+    #[status(403)]
+    PurgeRefused(&'static str),
+
     /// A stored document type code is not one SII defines.
     #[error("Unknown document type code [{0}].")]
     #[status(500)]

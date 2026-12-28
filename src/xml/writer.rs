@@ -2,6 +2,25 @@
 
 use std::fmt::Write;
 
+use crate::casts::XmlSink;
+
+impl XmlSink for XmlWriter {
+    /// Opens the element.
+    fn open(&mut self, name: &str) {
+        self.start(name);
+    }
+
+    /// Closes the innermost element, self-closing when nothing was written into it.
+    fn close(&mut self) {
+        self.end();
+    }
+
+    /// Writes a text element.
+    fn element(&mut self, name: &str, text: &str) {
+        XmlWriter::element(self, name, text);
+    }
+}
+
 /// Writes XML the way PHP `XMLWriter` and libxml do, one call per node.
 ///
 /// Characters outside ISO-8859-1 stay as they are;

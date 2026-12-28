@@ -1,6 +1,8 @@
 //! An issued document and its lifecycle.
 
+mod corrections;
 mod replication;
+mod retry;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};

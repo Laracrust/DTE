@@ -11,14 +11,18 @@ use laravel::foundation::ServiceProvider;
 
 use crate::certificate::DiskCertificateResolver;
 use crate::commands::check_cafs::CheckCafs;
+use crate::commands::compile::CompileCommand;
 use crate::commands::make_fake_caf::MakeFakeCaf;
 use crate::commands::make_fake_cert::MakeFakeCertificate;
+use crate::commands::purge::PurgeCommand;
 use crate::config::DteConfig;
 use crate::contracts::{
-    CertificateResolver, IssuerResolver, SenderResolver, TenantResolver, TokenProvider,
+    CertificateResolver, DocumentStore, IssuerResolver, SenderResolver, TenantResolver,
+    TokenProvider,
 };
 use crate::data::IssuerData;
 use crate::gateways::TokenAuthenticator;
+use crate::lifecycle::DatabaseStore;
 use crate::xml::XsdValidator;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -46,6 +50,8 @@ impl ServiceProvider for DteServiceProvider {
         app.translations(laravel::embed!("resources/lang"));
         app.migrations().add(migrations());
         app.commands().add::<CheckCafs>();
+        app.commands().add::<CompileCommand>();
+        app.commands().add::<PurgeCommand>();
         app.commands().add::<MakeFakeCaf>();
         app.commands().add::<MakeFakeCertificate>();
 
@@ -56,6 +62,7 @@ impl ServiceProvider for DteServiceProvider {
             Ok(Arc::new(DiskCertificateResolver) as Arc<dyn CertificateResolver>)
         });
         app.singleton_as(async |_app| Ok(Arc::new(TokenAuthenticator) as Arc<dyn TokenProvider>));
+        app.singleton_as(async |_app| Ok(Arc::new(DatabaseStore) as Arc<dyn DocumentStore>));
         app.singleton(async |_app| {
             let config = laravel::config();
             let path = &config.section::<DteConfig>().validation.xsd_path;

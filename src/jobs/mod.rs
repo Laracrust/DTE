@@ -1,1 +1,5 @@
-//! Queued jobs for compilation, upload and status polling.
+//! Queued work.
+
+mod compile_dte;
+
+pub use compile_dte::CompileDte;
