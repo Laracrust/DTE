@@ -11,7 +11,7 @@ From the crate directory, with a PHP 8.5 that can run the PHP package's tests (t
 php .agents/golden/generate.php [/path/to/laragear/Dte]
 ```
 
-On the development machine `php` is `flatpak-spawn --host /var/home/italo/.local/share/lerd/bin/php`. The script rewrites `golden/`, `caf/` and the copied stubs; two runs give identical files.
+The script rewrites `golden/`, `caf/` and the copied stubs; two runs give identical files.
 It boots Orchestra Testbench on a temporary copy of its skeleton, with a fresh in-memory SQLite database for every case. No request is made to SII.
 
 ## Fixed inputs
