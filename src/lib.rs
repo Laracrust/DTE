@@ -52,6 +52,7 @@ pub mod testing;
 pub mod validation;
 pub mod xml;
 
+pub use aec::AecCessionBuilder;
 pub use builders::{
     CorrectionTarget, CreditNoteBuilder, DebitNoteBuilder, DispatchGuideBuilder, DocumentBuilder,
     DocumentKind, InvoiceBuilder, InvoiceLiquidationBuilder, NoteKind, PurchaseInvoiceBuilder,
@@ -74,8 +75,16 @@ pub use enums::{
     IecvType, InboundDteStatus, ModifierTarget, RcvType, ReclamoAction, ReferenceType,
     SiiAuthState, SiiRut, SiiTaxes, TokenType,
 };
+pub use envelopes::{
+    ProcessOptions, assemble, assemble_for_sharing, pack_manual, pack_ready, process_envelope,
+    reclaim_stale,
+};
 pub use error::DteError;
-pub use jobs::CompileDte;
+pub use iecv::{IecvBook, IecvPurchaseData};
+pub use jobs::{CompileDte, PollDte, PollEnvelope, PollIecvTrackIdJob, ProcessEnvelope};
 pub use laracrust_rut::Rut;
 pub use lifecycle::compile;
+#[cfg(feature = "pdf")]
+pub use pdf::FulgurRenderer;
+pub use pdf::PdfBuilder;
 pub use provider::DteServiceProvider;
