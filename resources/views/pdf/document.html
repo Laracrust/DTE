@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>DTE {{ folio }}</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; line-height: 1.25; margin: 0; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+        th, td { vertical-align: top; }
+        .border-table th, .border-table td { border: 1px solid #000; padding: 4px; }
+        .border-table th { background-color: #f2f2f2; font-weight: bold; text-align: left; }
+        .sii-box { border: 3px solid #FF0000; color: #FF0000; text-align: center; padding: 12px 8px; font-weight: bold; }
+        .sii-rut, .sii-folio { font-size: 15px; margin-bottom: 8px; }
+        .sii-tipo { font-size: 16px; margin-bottom: 8px; }
+        .sii-ciudad { font-size: 13px; text-align: center; color: #FF0000; font-weight: bold; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .bold { font-weight: bold; }
+        .m-0 { margin: 0; }
+        .acuse-recibo { border: 1px solid #000; padding: 8px; font-size: 9px; line-height: 1.4; margin-top: 6px; }
+        .cedible { text-align: right; font-size: 14px; font-weight: bold; margin: 4px 0 0 0; }
+    </style>
+</head>
+<body>
+    <table>
+        <tr>
+            <td style="width: 60%; padding-right: 16px;">
+                <h2 class="m-0">{{ issuer.name }}</h2>
+                <p class="m-0 bold">{{ issuer.activity }}</p>
+                <p class="m-0"><strong>Dirección:</strong> {{ issuer.address }}</p>
+                <p class="m-0"><strong>Comuna/Ciudad:</strong> {{ issuer.commune }}{% if issuer.city %}, {{ issuer.city }}{% endif %}</p>
+                {% if issuer.telephone %}<p class="m-0"><strong>Teléfono:</strong> {{ issuer.telephone }}</p>{% endif %}
+                {% if issuer.email %}<p class="m-0"><strong>Email:</strong> {{ issuer.email }}</p>{% endif %}
+                {% if issuer.branch %}<p class="m-0"><strong>Sucursal:</strong> {{ issuer.branch }}</p>{% endif %}
+            </td>
+            <td style="width: 40%;">
+                <div class="sii-box">
+                    <div class="sii-rut">R.U.T.: {{ issuer.rut }}</div>
+                    <div class="sii-tipo">
+                        {% if type == 33 %}FACTURA ELECTRÓNICA
+                        {% elif type == 34 %}FACTURA NO AFECTA O EXENTA ELECTRÓNICA
+                        {% elif type == 39 %}BOLETA ELECTRÓNICA
+                        {% elif type == 41 %}BOLETA NO AFECTA O EXENTA ELECTRÓNICA
+                        {% elif type == 43 %}LIQUIDACIÓN FACTURA ELECTRÓNICA
+                        {% elif type == 46 %}FACTURA DE COMPRA ELECTRÓNICA
+                        {% elif type == 52 %}GUÍA DE DESPACHO ELECTRÓNICA
+                        {% elif type == 56 %}NOTA DE DÉBITO ELECTRÓNICA
+                        {% elif type == 61 %}NOTA DE CRÉDITO ELECTRÓNICA
+                        {% else %}DOCUMENTO ELECTRÓNICO{% endif %}
+                    </div>
+                    <div class="sii-folio">N° {{ folio }}</div>
+                </div>
+                <div class="sii-ciudad">S.I.I. - {{ sii_office }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="border-table">
+        <tr>
+            <td style="width: 15%;" class="bold">Señor(es):</td>
+            <td style="width: 45%;">{{ receiver.name }}</td>
+            <td style="width: 15%;" class="bold">R.U.T.:</td>
+            <td style="width: 25%;">{{ receiver.rut }}</td>
+        </tr>
+        <tr>
+            <td class="bold">Giro:</td>
+            <td>{{ receiver.activity }}</td>
+            <td class="bold">Fecha Emisión:</td>
+            <td>{{ issued_on }}</td>
+        </tr>
+        <tr>
+            <td class="bold">Dirección:</td>
+            <td>{{ receiver.address }}</td>
+            <td class="bold">Cond. Pago:</td>
+            <td>{% if payment.condition == "1" %}Contado{% elif payment.condition == "2" %}Crédito{% elif payment.condition == "3" %}Sin costo{% else %}{{ payment.condition }}{% endif %}</td>
+        </tr>
+        <tr>
+            <td class="bold">Comuna:</td>
+            <td>{{ receiver.commune }}{% if receiver.city %}, {{ receiver.city }}{% endif %}</td>
+            <td class="bold">Vencimiento:</td>
+            <td>{{ payment.expiration_date }}</td>
+        </tr>
+    </table>
+
+    {% if type == 52 and (transfer_motive or dispatch_type or transport) or timber %}
+    <table class="border-table">
+        {% if transfer_motive %}
+        <tr><td class="bold">Tipo de Traslado:</td><td colspan="3">
+            {% if transfer_motive == 1 %}Operación constituye venta
+            {% elif transfer_motive == 2 %}Ventas por efectuar
+            {% elif transfer_motive == 3 %}Consignaciones
+            {% elif transfer_motive == 4 %}Entrega gratuita
+            {% elif transfer_motive == 5 %}Traslados internos
+            {% elif transfer_motive == 6 %}Otros traslados no venta
+            {% elif transfer_motive == 7 %}Guía de devolución
+            {% elif transfer_motive == 8 %}Traslado para exportación (no venta)
+            {% elif transfer_motive == 9 %}Venta para exportación
+            {% else %}{{ transfer_motive }}{% endif %}
+        </td></tr>
+        {% endif %}
+        {% if dispatch_type %}
+        <tr><td class="bold">Despacho:</td><td colspan="3">
+            {% if dispatch_type == 1 %}Por cuenta del receptor
+            {% elif dispatch_type == 2 %}Por cuenta del emisor a instalaciones del cliente
+            {% elif dispatch_type == 3 %}Por cuenta del emisor a otras instalaciones
+            {% else %}{{ dispatch_type }}{% endif %}
+        </td></tr>
+        {% endif %}
+        {% for field in transport %}
+        <tr><td class="bold">{{ field[0] }}:</td><td colspan="3">{{ field[1] }}</td></tr>
+        {% endfor %}
+        {% if timber %}<tr><td class="bold">Madera:</td><td colspan="3">{{ timber }}</td></tr>{% endif %}
+    </table>
+    {% endif %}
+
+    {% if references %}
+    <table class="border-table">
+        <tr><th colspan="4">Referencias del Documento</th></tr>
+        <tr><th>Tipo Documento Referencia</th><th>Folio</th><th>Fecha</th><th>Razón / Observación</th></tr>
+        {% for reference in references %}
+        <tr>
+            <td>{{ reference.document_type }}</td>
+            <td>{{ reference.folio }}</td>
+            <td>{{ reference.date }}</td>
+            <td>{{ reference.reason }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    <table class="border-table">
+        <tr>
+            <th style="width: 10%;" class="text-center">Código</th>
+            <th style="width: 40%;">Descripción</th>
+            <th style="width: 10%;" class="text-center">Cantidad</th>
+            <th style="width: 15%;" class="text-right">Precio Unit.</th>
+            <th style="width: 10%;" class="text-right">Desc.</th>
+            <th style="width: 15%;" class="text-right">Valor</th>
+        </tr>
+        {% for item in items %}
+        <tr>
+            <td class="text-center">{{ item.code }}</td>
+            <td>{{ item.name }} {{ item.description }}{% if item.exempt %} (Exento){% endif %}</td>
+            <td class="text-center">{{ item.quantity }} {{ item.unit }}</td>
+            <td class="text-right">{{ item.unit_price }}</td>
+            <td class="text-right">{{ item.discount }}</td>
+            <td class="text-right">{{ item.amount }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if commissions %}
+    <table class="border-table">
+        <tr><th>Comisiones y otros cargos</th><th>Tasa</th><th class="text-right">Neto</th><th class="text-right">Exento</th><th class="text-right">IVA</th></tr>
+        {% for commission in commissions %}
+        <tr><td>{{ commission.kind }} {{ commission.description }}</td><td>{{ commission.rate }}</td><td class="text-right">{{ commission.net }}</td><td class="text-right">{{ commission.exempt }}</td><td class="text-right">{{ commission.tax }}</td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    {% if subtotals %}
+    <table class="border-table">
+        {% for subtotal in subtotals %}
+        <tr><td>{{ subtotal.description }}</td><td class="text-right">{{ subtotal.total }}</td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    {% if payments %}
+    <table class="border-table">
+        <tr><th>Fecha de pago</th><th class="text-right">Monto</th><th>Glosa</th></tr>
+        {% for scheduled in payments %}
+        <tr><td>{{ scheduled.date }}</td><td class="text-right">{{ scheduled.amount }}</td><td>{{ scheduled.gloss }}</td></tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+
+    <table>
+        <tr>
+            <td style="width: 60%; padding-right: 16px; vertical-align: bottom;">
+                <div style="text-align: center; width: 340px; margin: 0 auto;">
+                    <img src="{{ barcode }}" alt="Timbre Electrónico SII" style="width: {{ barcode_width }}px; height: {{ barcode_height }}px;">
+                    <p class="bold m-0">Timbre Electrónico SII</p>
+                    <p class="m-0">Res. {{ resolution_number }} de {{ resolution_year }} - Verifique documento: www.sii.cl</p>
+                </div>
+            </td>
+            <td style="width: 40%; vertical-align: bottom;">
+                <table class="border-table">
+                    {% for modifier in modifiers %}
+                    <tr>
+                        <td class="bold text-right">{% if modifier.discount %}Descuento Global{% else %}Recargo Global{% endif %} {{ modifier.description }}:</td>
+                        <td class="text-right">{{ modifier.value }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% for row in totals %}
+                    <tr>
+                        <td class="bold text-right">{{ row[0] }}:</td>
+                        <td class="text-right">{{ row[1] }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr>
+                        <td class="bold text-right" style="font-size: 13px;">TOTAL:</td>
+                        <td class="text-right bold" style="font-size: 13px;">{{ total }}</td>
+                    </tr>
+                    {% if other_currency %}
+                    <tr><td class="bold text-right">Otra Moneda:</td><td class="text-right">{{ other_currency }}</td></tr>
+                    {% endif %}
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    {% if cedible and (type == 33 or type == 34 or type == 52) %}
+    <div class="acuse-recibo">
+        <table style="margin-bottom: 4px; width: 97%;">
+            <tr>
+                <td style="width: 50px;">Nombre:</td>
+                <td style="border-bottom: 1px solid #000; width: 30%;"></td>
+                <td style="width: 45px; padding-left: 8px;">R.U.T.:</td>
+                <td style="border-bottom: 1px solid #000; width: 15%;"></td>
+                <td style="width: 55px; padding-left: 8px;">Recinto:</td>
+                <td style="border-bottom: 1px solid #000;"></td>
+            </tr>
+            <tr>
+                <td style="padding-top: 8px;">Fecha:</td>
+                <td style="border-bottom: 1px solid #000;"></td>
+                <td style="padding-left: 8px; padding-top: 8px;">Firma:</td>
+                <td colspan="3" style="border-bottom: 1px solid #000;"></td>
+            </tr>
+        </table>
+        <p class="m-0">"El acuse de recibo que se declara en este acto, de acuerdo a lo dispuesto en la letra b) del Art. 4°, y la letra c) del Art. 5° de la Ley 19.983, acredita que la entrega de mercaderías o servicio(s) prestado(s) ha(n) sido recibido(s)."</p>
+    </div>
+    <p class="cedible">{% if type == 52 %}CEDIBLE CON SU FACTURA{% else %}CEDIBLE{% endif %}</p>
+    {% endif %}
+</body>
+</html>

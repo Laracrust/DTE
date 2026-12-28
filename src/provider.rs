@@ -75,6 +75,9 @@ impl ServiceProvider for DteServiceProvider {
         });
         app.singleton_as(async |_app| Ok(Arc::new(TokenAuthenticator) as Arc<dyn TokenProvider>));
         app.singleton_as(async |_app| Ok(Arc::new(DatabaseStore) as Arc<dyn DocumentStore>));
+        app.views()
+            .namespace("dte", laravel::embed!("resources/views"));
+        app.singleton_as(async |_app| Ok(crate::pdf::default_renderer()));
         app.singleton(async |_app| {
             let config = laravel::config();
             let path = &config.section::<DteConfig>().validation.xsd_path;

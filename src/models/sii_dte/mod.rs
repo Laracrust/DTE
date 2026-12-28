@@ -2,6 +2,7 @@
 
 mod cession;
 mod corrections;
+mod pdf;
 mod replication;
 mod retry;
 

@@ -294,6 +294,11 @@ pub enum DteError {
     #[error("Unknown document type code [{0}].")]
     #[status(500)]
     UnknownDocumentType(u8),
+
+    /// No PDF renderer: the `pdf` feature is off and the application bound none.
+    #[error("PDF rendering is unavailable: enable the `pdf` feature or bind a `PdfRenderer`.")]
+    #[status(500)]
+    PdfUnavailable,
 }
 
 impl DteError {
