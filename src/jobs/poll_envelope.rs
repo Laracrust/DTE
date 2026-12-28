@@ -66,73 +66,77 @@ async fn fresh(id: i64) -> laravel::Result<SiiDteEnvelope> {
 
 /// Asks the gateway of the envelope's family and acts on the answer.
 async fn poll(envelope: SiiDteEnvelope) -> laravel::Result<()> {
-    if envelope.is_receipt() {
-        let status = BoletaRestGateway.track_status(&envelope).await?;
+    crate::boxed(async move {
+        if envelope.is_receipt() {
+            let status = BoletaRestGateway.track_status(&envelope).await?;
 
-        if status.is_processed() {
-            let raw = status.raw;
-            let count = |key: &str| -> u64 {
-                raw["estadistica"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .map(|row| number(&row[key]))
-                    .sum()
+            if status.is_processed() {
+                let with_repairs = status.is_accepted_with_repairs();
+                let raw = status.raw;
+                let count = |key: &str| -> u64 {
+                    raw["estadistica"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|row| number(&row[key]))
+                        .sum()
+                };
+                let flagged = with_repairs || count("rechazados") + count("reparos") > 0;
+                let repairs = flagged.then(|| (raw.clone(), raw.to_string()));
+
+                return accept(envelope.id, repairs).await;
+            }
+            if status.is_rejected() {
+                return reject(envelope.id).await;
+            }
+            if status.is_processing() {
+                return wait(envelope, status.retry_after).await;
+            }
+
+            tracing::warn!(
+                envelope_id = envelope.id,
+                raw = %status.raw,
+                "Unknown SII boleta track ID status received."
+            );
+
+            return Ok(());
+        }
+
+        let track_id = envelope.track_id.as_deref().unwrap_or_default();
+        let xml = SoapGateway
+            .envelope_status(&envelope.issuer, track_id)
+            .await?;
+        let has = |code: &str| xml.contains(&format!("<ESTADO>{code}</ESTADO>"));
+
+        if has("EPR") {
+            let document = XmlDocument::parse(xml.trim())?;
+            let count = |name: &str| -> u64 {
+                document
+                    .find_by_name(name)
+                    .first()
+                    .and_then(|&node| document.text(node).trim().parse().ok())
+                    .unwrap_or(0)
             };
-            let flagged = count("rechazados") + count("reparos") > 0;
-            let repairs = flagged.then(|| (raw.clone(), raw.to_string()));
+            let flagged = count("RECHAZADOS") + count("REPAROS") > 0;
+            let repairs = match flagged {
+                true => Some((xml_to_json(&document)?, xml.clone())),
+                false => None,
+            };
 
             return accept(envelope.id, repairs).await;
         }
-        if status.is_rejected() {
+        if REJECTED.iter().any(|code| has(code)) {
             return reject(envelope.id).await;
         }
-        if status.is_processing() {
-            return wait(envelope, status.retry_after).await;
+        if PROCESSING.iter().any(|code| has(code)) {
+            return wait(envelope, 0).await;
         }
 
-        tracing::warn!(
-            envelope_id = envelope.id,
-            raw = %status.raw,
-            "Unknown SII boleta track ID status received."
-        );
+        tracing::warn!(envelope_id = envelope.id, %xml, "Unknown SII track ID status received.");
 
-        return Ok(());
-    }
-
-    let track_id = envelope.track_id.as_deref().unwrap_or_default();
-    let xml = SoapGateway
-        .envelope_status(&envelope.issuer, track_id)
-        .await?;
-    let has = |code: &str| xml.contains(&format!("<ESTADO>{code}</ESTADO>"));
-
-    if has("EPR") {
-        let document = XmlDocument::parse(xml.trim())?;
-        let count = |name: &str| -> u64 {
-            document
-                .find_by_name(name)
-                .first()
-                .and_then(|&node| document.text(node).trim().parse().ok())
-                .unwrap_or(0)
-        };
-        let flagged = count("RECHAZADOS") + count("REPAROS") > 0;
-        let repairs = match flagged {
-            true => Some((xml_to_json(&document)?, xml.clone())),
-            false => None,
-        };
-
-        return accept(envelope.id, repairs).await;
-    }
-    if REJECTED.iter().any(|code| has(code)) {
-        return reject(envelope.id).await;
-    }
-    if PROCESSING.iter().any(|code| has(code)) {
-        return wait(envelope, 0).await;
-    }
-
-    tracing::warn!(envelope_id = envelope.id, %xml, "Unknown SII track ID status received.");
-
-    Ok(())
+        Ok(())
+    })
+    .await
 }
 
 /// A count SII writes as a number or as text.

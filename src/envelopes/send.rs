@@ -34,13 +34,91 @@ pub struct ProcessOptions {
 /// Returns [`DteError::Envelope`] for an envelope that is not pending or signed, and the failures
 /// of assembly and upload.
 pub async fn process_envelope(id: i64, options: ProcessOptions) -> laravel::Result<SiiDteEnvelope> {
-    if options.reclaim_stale {
-        reclaim_stale().await?;
-    }
+    crate::boxed(async move {
+        if options.reclaim_stale {
+            reclaim_stale().await?;
+        }
 
-    let source = fresh(id).await?;
-    let was_signed = source.status == EnvelopeStatus::Signed;
-    let claimed = update!(
+        let source = fresh(id).await?;
+        let was_signed = source.status == EnvelopeStatus::Signed;
+        let claimed = Box::pin(claim(id)).await?;
+
+        if claimed < 1 {
+            return Err(DteError::Envelope(format!(
+                "The envelope [{id}] is [{}] and cannot be processed twice.",
+                source.status.value()
+            ))
+            .into());
+        }
+
+        // Boxed, as the other large futures on this path: a debug build would overflow small stacks.
+        let (mut envelope, xml) = match Box::pin(prepare(id, was_signed)).await {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                // Nothing reached SII, so a retry may run again.
+                update!(
+                    SiiDteEnvelope::query().filter(
+                        SiiDteEnvelope::id.eq(id)
+                            & SiiDteEnvelope::status.is_in(vec![
+                                EnvelopeStatus::Assembling,
+                                EnvelopeStatus::Sending
+                            ])
+                    ) {
+                        status: source.status,
+                    }
+                )
+                .await?;
+
+                return Err(error);
+            }
+        };
+
+        let uploaded = Box::pin(upload(envelope.clone(), xml)).await;
+        let track_id = match uploaded {
+            Ok(track_id) => track_id,
+            Err(error) => {
+                update!(envelope {
+                    status: EnvelopeStatus::Failed
+                })
+                .await?;
+                Box::pin(release_or_fail(id, &error)).await?;
+
+                return Err(error);
+            }
+        };
+        let now = laravel::now().timestamp();
+
+        update!(envelope {
+            track_id: Some(track_id),
+            status: EnvelopeStatus::Uploaded,
+            poll_at: Some(now),
+            uploaded_at: Some(now),
+        })
+        .await?;
+
+        update!(
+            SiiDte::query().filter(
+                SiiDte::sii_dte_envelope_id.eq(id) & SiiDte::where_status(DteStatus::Packed)
+            ) {
+                status: DteStatus::Sent,
+            }
+        )
+        .await?;
+
+        EnvelopeSent {
+            envelope: envelope.clone(),
+        }
+        .dispatch()
+        .await?;
+
+        Ok(envelope)
+    })
+    .await
+}
+
+/// Takes a pending or signed envelope for this run; returns how many rows it took.
+async fn claim(id: i64) -> laravel::Result<u64> {
+    update!(
         SiiDteEnvelope::query().filter(
             SiiDteEnvelope::id.eq(id)
                 & SiiDteEnvelope::status
@@ -49,77 +127,7 @@ pub async fn process_envelope(id: i64, options: ProcessOptions) -> laravel::Resu
             status: EnvelopeStatus::Assembling,
         }
     )
-    .await?;
-
-    if claimed < 1 {
-        return Err(DteError::Envelope(format!(
-            "The envelope [{id}] is [{}] and cannot be processed twice.",
-            source.status.value()
-        ))
-        .into());
-    }
-
-    // Boxed: a debug build overflows a 2 MB thread stack with this future inline.
-    let (mut envelope, xml) = match Box::pin(prepare(id, was_signed)).await {
-        Ok(prepared) => prepared,
-        Err(error) => {
-            // Nothing reached SII, so a retry may run again.
-            update!(
-                SiiDteEnvelope::query().filter(
-                    SiiDteEnvelope::id.eq(id)
-                        & SiiDteEnvelope::status.is_in(vec![
-                            EnvelopeStatus::Assembling,
-                            EnvelopeStatus::Sending
-                        ])
-                ) {
-                    status: source.status,
-                }
-            )
-            .await?;
-
-            return Err(error);
-        }
-    };
-
-    let uploaded = upload(envelope.clone(), xml).await;
-    let track_id = match uploaded {
-        Ok(track_id) => track_id,
-        Err(error) => {
-            update!(envelope {
-                status: EnvelopeStatus::Failed
-            })
-            .await?;
-            release_or_fail(id, &error).await?;
-
-            return Err(error);
-        }
-    };
-    let now = laravel::now().timestamp();
-
-    update!(envelope {
-        track_id: Some(track_id),
-        status: EnvelopeStatus::Uploaded,
-        poll_at: Some(now),
-        uploaded_at: Some(now),
-    })
-    .await?;
-
-    update!(
-        SiiDte::query().filter(
-            SiiDte::sii_dte_envelope_id.eq(id) & SiiDte::where_status(DteStatus::Packed)
-        ) {
-            status: DteStatus::Sent,
-        }
-    )
-    .await?;
-
-    EnvelopeSent {
-        envelope: envelope.clone(),
-    }
-    .dispatch()
-    .await?;
-
-    Ok(envelope)
+    .await
 }
 
 /// Assembles the claimed envelope (unless already signed) and leaves it `sending`.
@@ -129,7 +137,7 @@ async fn prepare(id: i64, was_signed: bool) -> laravel::Result<(SiiDteEnvelope, 
     let xml = match stored.filter(|xml| !xml.trim().is_empty()) {
         Some(xml) => xml,
         None => {
-            assemble(&mut envelope).await?;
+            Box::pin(assemble(&mut envelope)).await?;
             payload_xml(id).await?.ok_or(DteError::MissingXml)?
         }
     };
@@ -218,55 +226,58 @@ async fn payload_xml(id: i64) -> laravel::Result<Option<String>> {
 
 /// Returns the documents to the outbox after a failed upload, or to draft when out of retries.
 async fn release_or_fail(id: i64, error: &laravel::Error) -> laravel::Result<()> {
-    let maximum = laravel::config()
-        .section::<DteConfig>()
-        .envelopes
-        .max_retries;
-    let kind = error.downcast_ref::<DteError>().map(|error| {
-        let debug = format!("{error:?}");
-        debug
-            .split(|c: char| !c.is_ascii_alphanumeric())
-            .next()
-            .unwrap_or_default()
-            .to_owned()
-    });
-    let dtes: Vec<SiiDte> = SiiDte::query()
-        .use_write_connection()
-        .filter(SiiDte::sii_dte_envelope_id.eq(id))
-        .get()
-        .await?
-        .into_iter()
-        .collect();
-    let (exhausted, retryable): (Vec<SiiDte>, Vec<SiiDte>) = dtes
-        .into_iter()
-        .partition(|dte| u32::from(dte.pack_retries) + 1 >= maximum);
-    let failure = DteFailure {
-        stage: "upload".to_owned(),
-        exception: kind.clone(),
-        error: error.to_string(),
-    };
+    crate::boxed(async move {
+        let maximum = laravel::config()
+            .section::<DteConfig>()
+            .envelopes
+            .max_retries;
+        let kind = error.downcast_ref::<DteError>().map(|error| {
+            let debug = format!("{error:?}");
+            debug
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        });
+        let dtes: Vec<SiiDte> = SiiDte::query()
+            .use_write_connection()
+            .filter(SiiDte::sii_dte_envelope_id.eq(id))
+            .get()
+            .await?
+            .into_iter()
+            .collect();
+        let (exhausted, retryable): (Vec<SiiDte>, Vec<SiiDte>) = dtes
+            .into_iter()
+            .partition(|dte| u32::from(dte.pack_retries) + 1 >= maximum);
+        let failure = DteFailure {
+            stage: "upload".to_owned(),
+            exception: kind.clone(),
+            error: error.to_string(),
+        };
 
-    db::transaction(async |_| {
-        for dte in &retryable {
-            let mut dte = dte.clone();
+        db::transaction(async |_| {
+            for dte in &retryable {
+                let mut dte = dte.clone();
 
-            update!(dte {
-                pack_retries: dte.pack_retries.saturating_add(1),
-                sii_dte_envelope_id: None::<i64>,
-                status: DteStatus::Outbox,
-                failure: Some(Json(failure.clone())),
-            })
-            .await?;
+                update!(dte {
+                    pack_retries: dte.pack_retries.saturating_add(1),
+                    sii_dte_envelope_id: None::<i64>,
+                    status: DteStatus::Outbox,
+                    failure: Some(Json(failure.clone())),
+                })
+                .await?;
+            }
+
+            Ok(())
+        })
+        .await?;
+
+        for dte in &exhausted {
+            dte.fail_to_draft("upload", kind.as_deref(), &error.to_string())
+                .await?;
         }
 
         Ok(())
     })
-    .await?;
-
-    for dte in &exhausted {
-        dte.fail_to_draft("upload", kind.as_deref(), &error.to_string())
-            .await?;
-    }
-
-    Ok(())
+    .await
 }

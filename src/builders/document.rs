@@ -400,9 +400,9 @@ impl<K: DocumentKind> DocumentBuilder<K> {
     /// Those of [`validate`](Self::validate); [`DteError::NotDraft`] when a hydrated document is
     /// no longer a draft; fails when the rows can't be written.
     pub async fn draft(self) -> laravel::Result<SiiDte> {
-        let document = self.prepare(true).await?;
+        let document = Box::pin(self.prepare(true)).await?;
 
-        crate::lifecycle::persist(document).await
+        Box::pin(crate::lifecycle::persist(document)).await
     }
 
     /// Stores the document and queues its compilation.
@@ -411,10 +411,10 @@ impl<K: DocumentKind> DocumentBuilder<K> {
     ///
     /// Those of [`validate`](Self::validate) and of storing and queueing.
     pub async fn build(self) -> laravel::Result<SiiDte> {
-        let document = self.prepare(false).await?;
-        let dte = crate::lifecycle::persist(document).await?;
+        let document = Box::pin(self.prepare(false)).await?;
+        let dte = Box::pin(crate::lifecycle::persist(document)).await?;
 
-        crate::lifecycle::compile_queued(dte).await
+        Box::pin(crate::lifecycle::compile_queued(dte)).await
     }
 
     /// Stores the document and compiles its XML now.
@@ -426,10 +426,10 @@ impl<K: DocumentKind> DocumentBuilder<K> {
     /// Those of [`validate`](Self::validate) and of the compilation, which returns the document
     /// to draft.
     pub async fn build_sync(self) -> laravel::Result<SiiDte> {
-        let document = self.prepare(false).await?;
-        let dte = crate::lifecycle::persist(document).await?;
+        let document = Box::pin(self.prepare(false)).await?;
+        let dte = Box::pin(crate::lifecycle::persist(document)).await?;
 
-        crate::lifecycle::compile_now(dte).await
+        Box::pin(crate::lifecycle::compile_now(dte)).await
     }
 
     /// Builds the document and queues an envelope of its own.
@@ -438,7 +438,9 @@ impl<K: DocumentKind> DocumentBuilder<K> {
     ///
     /// Those of [`build_sync`](Self::build_sync) and [`SiiDte::send`].
     pub async fn send(self) -> laravel::Result<crate::models::SiiDteEnvelope> {
-        self.build_sync().await?.send().await
+        let dte = Box::pin(self.build_sync()).await?;
+
+        dte.send().await
     }
 
     /// Like [`send`](Self::send), uploading the envelope now.
@@ -447,7 +449,9 @@ impl<K: DocumentKind> DocumentBuilder<K> {
     ///
     /// Those of [`send`](Self::send).
     pub async fn send_sync(self) -> laravel::Result<crate::models::SiiDteEnvelope> {
-        self.build_sync().await?.send_sync().await
+        let dte = Box::pin(self.build_sync()).await?;
+
+        dte.send_sync().await
     }
 
     /// The issue date, today in Santiago when none was set.
@@ -551,6 +555,16 @@ impl<K: DocumentKind> DocumentBuilder<K> {
 
         if self.references.len() > MAX_REFERENCES {
             return invalid("A DTE cannot contain more than 40 references.");
+        }
+
+        // The totals of an exempt document only apply modifiers of the exempt amounts.
+        let taxable = i64::from(ModifierTarget::Default.code());
+
+        if self.tax_exempt && self.modifiers.iter().any(|m| m.target == taxable) {
+            return invalid(
+                "An exempt document has no taxable amount: target its global discount or \
+                 surcharge at the exempt items.",
+            );
         }
 
         for item in &self.items {

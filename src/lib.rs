@@ -52,6 +52,9 @@ pub mod testing;
 pub mod validation;
 pub mod xml;
 
+use std::future::Future;
+use std::pin::Pin;
+
 pub use aec::AecCessionBuilder;
 pub use builders::{
     CorrectionTarget, CreditNoteBuilder, DebitNoteBuilder, DispatchGuideBuilder, DocumentBuilder,
@@ -101,3 +104,11 @@ pub use rcv::{RcvReport, sync_rcv};
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 pub struct ReadmeDoctests;
+
+/// Moves a large future to the heap, so callers do not carry it on their stack: without this a
+/// debug build needs most of the 2 MiB a tokio worker gets. See `tests/stack.rs`.
+pub(crate) fn boxed<T>(
+    future: impl Future<Output = laravel::Result<T>>,
+) -> Pin<Box<impl Future<Output = laravel::Result<T>>>> {
+    Box::pin(future)
+}

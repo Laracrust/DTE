@@ -30,10 +30,16 @@ impl TrackStatus {
         self
     }
 
-    /// Returns whether SII finished processing the envelope.
+    /// Returns whether SII finished processing the envelope, with repairs (`RPR`) or without.
     #[must_use]
     pub fn is_processed(&self) -> bool {
-        self.status == "EPR"
+        self.status == "EPR" || self.is_accepted_with_repairs()
+    }
+
+    /// Returns whether SII accepted it with repairs, a code only the boleta API writes.
+    #[must_use]
+    pub fn is_accepted_with_repairs(&self) -> bool {
+        self.status == "RPR"
     }
 
     /// Returns whether SII is still working on it.

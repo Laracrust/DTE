@@ -27,76 +27,79 @@ use crate::xml::{SII_NAMESPACE, XmlDocument, sign, verify};
 /// Returns [`DteError::Envelope`] for an envelope that is not pending, is empty, is over the limit
 /// or mixes documents that do not belong together, and the failures of signing.
 pub async fn assemble(envelope: &mut SiiDteEnvelope) -> laravel::Result<()> {
-    let result = db::transaction(async |_| {
-        let id = envelope.id;
+    crate::boxed(async move {
+        let result = db::transaction(async |_| {
+            let id = envelope.id;
 
-        if envelope.status == EnvelopeStatus::Pending {
-            let claimed = update!(
-                SiiDteEnvelope::query().filter(
-                    SiiDteEnvelope::id.eq(id)
-                        & SiiDteEnvelope::where_status(EnvelopeStatus::Pending)
-                ) {
-                    status: EnvelopeStatus::Assembling,
+            if envelope.status == EnvelopeStatus::Pending {
+                let claimed = update!(
+                    SiiDteEnvelope::query().filter(
+                        SiiDteEnvelope::id.eq(id)
+                            & SiiDteEnvelope::where_status(EnvelopeStatus::Pending)
+                    ) {
+                        status: EnvelopeStatus::Assembling,
+                    }
+                )
+                .await?;
+
+                if claimed < 1 {
+                    return Err(not_pending());
                 }
-            )
-            .await?;
-
-            if claimed < 1 {
+            } else if envelope.status != EnvelopeStatus::Assembling {
                 return Err(not_pending());
             }
-        } else if envelope.status != EnvelopeStatus::Assembling {
-            return Err(not_pending());
-        }
 
-        let mut stored = SiiDteEnvelope::query()
-            .use_write_connection()
-            .find_or_fail(id)
-            .await?;
-        let documents = documents(&stored, None).await?;
-
-        stored.transition_to(EnvelopeStatus::Signing).await?;
-
-        let xml = build(&stored, &documents, None).await?;
-        let existing = SiiDteEnvelopePayload::query()
-            .use_write_connection()
-            .filter(SiiDteEnvelopePayload::sii_dte_envelope_id.eq(id))
-            .first()
-            .await?;
-
-        match existing {
-            Some(mut payload) => {
-                update!(payload { xml }).await?;
-            }
-            None => {
-                create!(SiiDteEnvelopePayload {
-                    sii_dte_envelope_id: id,
-                    xml,
-                })
+            let mut stored = SiiDteEnvelope::query()
+                .use_write_connection()
+                .find_or_fail(id)
                 .await?;
+            let documents = documents(&stored, None).await?;
+
+            stored.transition_to(EnvelopeStatus::Signing).await?;
+
+            let xml = build(&stored, &documents, None).await?;
+            let existing = SiiDteEnvelopePayload::query()
+                .use_write_connection()
+                .filter(SiiDteEnvelopePayload::sii_dte_envelope_id.eq(id))
+                .first()
+                .await?;
+
+            match existing {
+                Some(mut payload) => {
+                    update!(payload { xml }).await?;
+                }
+                None => {
+                    create!(SiiDteEnvelopePayload {
+                        sii_dte_envelope_id: id,
+                        xml,
+                    })
+                    .await?;
+                }
+            }
+
+            stored.transition_to(EnvelopeStatus::Signed).await?;
+
+            Ok(stored)
+        })
+        .await;
+
+        match result {
+            Ok(stored) => {
+                *envelope = stored;
+                Ok(())
+            }
+            Err(error) => {
+                tracing::error!(
+                    flow = "envelope-build",
+                    envelope_id = envelope.id,
+                    %error,
+                    "Envelope assembly failed, rolling back the envelope build."
+                );
+                Err(error)
             }
         }
-
-        stored.transition_to(EnvelopeStatus::Signed).await?;
-
-        Ok(stored)
     })
-    .await;
-
-    match result {
-        Ok(stored) => {
-            *envelope = stored;
-            Ok(())
-        }
-        Err(error) => {
-            tracing::error!(
-                flow = "envelope-build",
-                envelope_id = envelope.id,
-                %error,
-                "Envelope assembly failed, rolling back the envelope build."
-            );
-            Err(error)
-        }
-    }
+    .await
 }
 
 /// Builds the signed XML of the documents of `envelope` that go to `receiver`, storing nothing:
@@ -110,9 +113,12 @@ pub async fn assemble_for_sharing(
     envelope: &SiiDteEnvelope,
     receiver: &Rut,
 ) -> laravel::Result<String> {
-    let documents = documents(envelope, Some(receiver)).await?;
+    crate::boxed(async move {
+        let documents = documents(envelope, Some(receiver)).await?;
 
-    build(envelope, &documents, Some(receiver)).await
+        build(envelope, &documents, Some(receiver)).await
+    })
+    .await
 }
 
 /// The error of a duplicate run.

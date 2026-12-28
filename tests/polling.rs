@@ -340,6 +340,23 @@ async fn receipt_envelopes_follow_the_rest_answer(app: Application) -> laravel::
 }
 
 #[laravel::test(app = certification)]
+async fn a_receipt_envelope_accepted_with_repairs_asks_each_document(
+    app: Application,
+) -> laravel::Result<()> {
+    certificate_on_disk().await?;
+    let _http = answering("", "", serde_json::json!({ "estado": "RPR" })).await?;
+    let (sent, _) = uploaded("boleta", 1, 0).await?;
+    let queue = queue::fake().only::<PollDte>();
+
+    poll(&app, sent.id).await;
+
+    assert!(envelope(sent.id).await?.is_accepted_with_repairs());
+    queue.assert_pushed_times::<PollDte>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = certification)]
 async fn a_sync_queue_leaves_a_busy_envelope_to_the_command(
     app: Application,
 ) -> laravel::Result<()> {
@@ -437,6 +454,8 @@ async fn a_receipt_poll_reads_the_json_state(app: Application) -> laravel::Resul
     for (state, expected) in [
         ("DOK", DteStatus::Accepted),
         ("RCH", DteStatus::Rejected),
+        ("RPR", DteStatus::Accepted),
+        ("RLV", DteStatus::Accepted),
         ("???", DteStatus::Sent),
     ] {
         let _http = answering("", "", serde_json::json!({ "estado": state })).await?;

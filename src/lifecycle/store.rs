@@ -16,16 +16,17 @@ pub(crate) struct DatabaseStore;
 #[async_trait]
 impl DocumentStore for DatabaseStore {
     async fn persist(&self, document: NewDocument) -> laravel::Result<SiiDte> {
-        let result = db::transaction(async |_| {
+        // Boxed, as each step of it: a debug build would overflow small stacks.
+        let result = Box::pin(db::transaction(async |_| {
             let dte = match &document.existing {
-                Some(existing) => rewrite(existing.id, &document).await?,
-                None => insert(&document).await?,
+                Some(existing) => Box::pin(rewrite(existing.id, &document)).await?,
+                None => Box::pin(insert(&document)).await?,
             };
 
-            write_references(&dte, &document).await?;
+            Box::pin(write_references(&dte, &document)).await?;
 
             Ok(dte)
-        })
+        }))
         .await;
 
         if let Err(error) = &result {
@@ -64,7 +65,7 @@ async fn insert(document: &NewDocument) -> laravel::Result<SiiDte> {
     })
     .await?;
 
-    write_payload(dte.id, document).await?;
+    Box::pin(write_payload(dte.id, document)).await?;
 
     Ok(dte)
 }
@@ -123,7 +124,7 @@ async fn rewrite(id: i64, document: &NewDocument) -> laravel::Result<SiiDte> {
     })
     .await?;
 
-    write_payload(id, document).await?;
+    Box::pin(write_payload(id, document)).await?;
 
     Ok(dte)
 }
@@ -150,7 +151,7 @@ async fn write_payload(dte_id: i64, document: &NewDocument) -> laravel::Result<(
     blocks.timber_handling = stored.timber_handling;
 
     payload.set_blocks(blocks);
-    payload.save_blocks().await?;
+    Box::pin(payload.save_blocks()).await?;
 
     update!(payload {
         xml: None,

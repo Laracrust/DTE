@@ -27,31 +27,34 @@ const STAMP_NAME_CHARACTERS: usize = 40;
 /// Returns [`DteError::AlreadyProcessing`] when another process claimed it or it is building,
 /// [`DteError::NotCompilable`] for a status that does not compile, and the failures of the steps.
 pub async fn compile(dte: SiiDte) -> laravel::Result<SiiDte> {
-    let id = dte.id;
+    crate::boxed(async move {
+        let id = dte.id;
 
-    let mut claimed = false;
+        let mut claimed = false;
 
-    match run(dte, &mut claimed).await {
-        Ok(dte) => Ok(dte),
-        // A run that never won the claim must not touch the winner's work.
-        Err(error) if !claimed => Err(error),
-        Err(error) => {
-            let stored = super::fresh(id).await?;
+        match Box::pin(run(dte, &mut claimed)).await {
+            Ok(dte) => Ok(dte),
+            // A run that never won the claim must not touch the winner's work.
+            Err(error) if !claimed => Err(error),
+            Err(error) => {
+                let stored = super::fresh(id).await?;
 
-            // A document that left these states meanwhile is not this run's to undo.
-            if matches!(stored.status, DteStatus::Building | DteStatus::Signing) {
-                let kind = error
-                    .downcast_ref::<DteError>()
-                    .map(|error| variant_name(&format!("{error:?}")));
+                // A document that left these states meanwhile is not this run's to undo.
+                if matches!(stored.status, DteStatus::Building | DteStatus::Signing) {
+                    let kind = error
+                        .downcast_ref::<DteError>()
+                        .map(|error| variant_name(&format!("{error:?}")));
 
-                stored
-                    .fail_to_draft("compile", kind.as_deref(), &error.to_string())
-                    .await?;
+                    stored
+                        .fail_to_draft("compile", kind.as_deref(), &error.to_string())
+                        .await?;
+                }
+
+                Err(error)
             }
-
-            Err(error)
         }
-    }
+    })
+    .await
 }
 
 /// The name of an error variant out of its `Debug` text.
@@ -67,11 +70,11 @@ fn variant_name(debug: &str) -> String {
 async fn run(mut dte: SiiDte, claimed: &mut bool) -> laravel::Result<SiiDte> {
     DteCompiling { dte: dte.clone() }.dispatch().await?;
 
-    claim(&mut dte).await?;
+    Box::pin(claim(&mut dte)).await?;
     *claimed = true;
 
     if dte.folio.is_none() || dte.sii_caf_id.is_none() {
-        match allocate_folio(&dte).await {
+        match Box::pin(allocate_folio(&dte)).await {
             Ok(()) => dte = super::fresh(dte.id).await?,
             Err(error) if is_depleted(&error) => {
                 dte.transition_to(DteStatus::RequiresCaf).await?;
@@ -109,7 +112,7 @@ async fn run(mut dte: SiiDte, claimed: &mut bool) -> laravel::Result<SiiDte> {
 
     // PHP puts every element on its own line. Text is escaped, so `><` only joins two tags.
     let body = writer.finish().replace("><", ">\n<");
-    let stamp = stamp(&dte, &blocks).await?;
+    let stamp = Box::pin(stamp(&dte, &blocks)).await?;
     let body = body.replacen("\n<TmstFirma>", &format!("\n{stamp}<TmstFirma>"), 1);
     // `finish` closed `Documento` and `DTE`; the signature goes between them.
     let mut document = XmlDocument::parse(&body)?;
@@ -130,7 +133,7 @@ async fn run(mut dte: SiiDte, claimed: &mut bool) -> laravel::Result<SiiDte> {
 
     let xml = document.to_xml();
     // Checked before the outbox: PHP checks afterwards and leaves an invalid document packable.
-    validate_schema(&dte, &xml).await?;
+    Box::pin(validate_schema(&dte, &xml)).await?;
 
     update!(payload { xml: Some(xml) }).await?;
     dte.transition_to(DteStatus::Outbox).await?;

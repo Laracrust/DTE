@@ -364,59 +364,62 @@ impl SiiDte {
         exception: Option<&str>,
         error: &str,
     ) -> laravel::Result<Self> {
-        let result = db::transaction(async |_| {
-            let fresh = Self::query()
-                .lock_for_update()
-                .filter(Self::id.eq(self.id))
-                .first()
-                .await?;
-            let Some(mut fresh) = fresh.filter(|row| !row.status.is_terminal_state()) else {
-                return Ok(self.clone());
-            };
-            let consumed = fresh.acknowledged_at.is_some() || fresh.pack_retries > 0;
-            let (folio, sii_caf_id) = if consumed {
-                (None, None)
-            } else {
-                (fresh.folio, fresh.sii_caf_id)
-            };
-            let failure = DteFailure {
-                stage: stage.to_owned(),
-                exception: exception.map(str::to_owned),
-                error: error.to_owned(),
-            };
+        crate::boxed(async move {
+            let result = db::transaction(async |_| {
+                let fresh = Self::query()
+                    .lock_for_update()
+                    .filter(Self::id.eq(self.id))
+                    .first()
+                    .await?;
+                let Some(mut fresh) = fresh.filter(|row| !row.status.is_terminal_state()) else {
+                    return Ok(self.clone());
+                };
+                let consumed = fresh.acknowledged_at.is_some() || fresh.pack_retries > 0;
+                let (folio, sii_caf_id) = if consumed {
+                    (None, None)
+                } else {
+                    (fresh.folio, fresh.sii_caf_id)
+                };
+                let failure = DteFailure {
+                    stage: stage.to_owned(),
+                    exception: exception.map(str::to_owned),
+                    error: error.to_owned(),
+                };
 
-            update!(fresh {
-                status: DteStatus::Draft,
-                sii_dte_envelope_id: None::<i64>,
-                failure: Some(Json(failure)),
-                folio,
-                sii_caf_id,
-            })
-            .await?;
-
-            if let Some(mut payload) = fresh.stored_payload().await? {
-                update!(payload {
-                    xml: None::<String>
+                update!(fresh {
+                    status: DteStatus::Draft,
+                    sii_dte_envelope_id: None::<i64>,
+                    failure: Some(Json(failure)),
+                    folio,
+                    sii_caf_id,
                 })
                 .await?;
+
+                if let Some(mut payload) = fresh.stored_payload().await? {
+                    update!(payload {
+                        xml: None::<String>
+                    })
+                    .await?;
+                }
+
+                DteFailed { dte: fresh.clone() }.dispatch().await?;
+
+                Ok(fresh)
+            })
+            .await;
+
+            if let Err(failed) = &result {
+                tracing::error!(
+                    flow = "dte-failure-recovery",
+                    dte_id = self.id,
+                    error = %failed,
+                    "DTE failure recovery failed, rolling back to the pre-failure state."
+                );
             }
 
-            DteFailed { dte: fresh.clone() }.dispatch().await?;
-
-            Ok(fresh)
+            result
         })
-        .await;
-
-        if let Err(failed) = &result {
-            tracing::error!(
-                flow = "dte-failure-recovery",
-                dte_id = self.id,
-                error = %failed,
-                "DTE failure recovery failed, rolling back to the pre-failure state."
-            );
-        }
-
-        result
+        .await
     }
 
     /// A credit note that already annuls, or is about to annul, this document.

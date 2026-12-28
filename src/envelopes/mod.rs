@@ -40,7 +40,7 @@ pub(crate) async fn process(
     sync: bool,
 ) -> laravel::Result<SiiDteEnvelope> {
     if sync {
-        return process_envelope(envelope.id, ProcessOptions::default()).await;
+        return Box::pin(process_envelope(envelope.id, ProcessOptions::default())).await;
     }
 
     dispatch(envelope.id, 0).await?;

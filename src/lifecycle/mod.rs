@@ -57,7 +57,9 @@ pub(crate) async fn compile_now(dte: SiiDte) -> laravel::Result<SiiDte> {
         return Ok(dte);
     }
 
-    compile(fresh(dte.id).await?).await
+    let dte = fresh(dte.id).await?;
+
+    Box::pin(compile(dte)).await
 }
 
 /// Queues the compilation on the configured queue, unless the document is compiled.
@@ -102,7 +104,7 @@ impl SiiDte {
     /// [`DteError::DraftNotSendable`] or [`DteError::NotCompiled`], and the errors of compiling
     /// and of the envelope, which leaves the document as it was.
     pub async fn send(&self) -> laravel::Result<SiiDteEnvelope> {
-        send(self.id, false).await
+        Box::pin(send(self.id, false)).await
     }
 
     /// Like [`send`](Self::send), uploading the envelope now.
@@ -111,7 +113,7 @@ impl SiiDte {
     ///
     /// Those of [`send`](Self::send).
     pub async fn send_sync(&self) -> laravel::Result<SiiDteEnvelope> {
-        send(self.id, true).await
+        Box::pin(send(self.id, true)).await
     }
 
     /// The signed XML, as text whose declaration says ISO-8859-1.
@@ -175,14 +177,14 @@ async fn send(id: i64, sync: bool) -> laravel::Result<SiiDteEnvelope> {
     }
 
     if !dte.status.is_compiled() {
-        compile_now(dte).await?;
+        Box::pin(compile_now(dte)).await?;
 
         if !fresh(id).await?.status.is_compiled() {
             return Err(DteError::NotCompiled(id).into());
         }
     }
 
-    let envelope = db::transaction(async |_| {
+    let envelope = Box::pin(db::transaction(async |_| {
         // The row lock makes concurrent sends take turns.
         let mut locked = SiiDte::query().lock_for_update().find_or_fail(id).await?;
 
@@ -201,7 +203,7 @@ async fn send(id: i64, sync: bool) -> laravel::Result<SiiDteEnvelope> {
         .await?;
 
         Ok(envelope)
-    })
+    }))
     .await
     .inspect_err(|error| {
         tracing::error!(
@@ -212,5 +214,5 @@ async fn send(id: i64, sync: bool) -> laravel::Result<SiiDteEnvelope> {
         );
     })?;
 
-    envelopes::process(envelope, sync).await
+    Box::pin(envelopes::process(envelope, sync)).await
 }

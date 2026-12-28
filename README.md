@@ -416,6 +416,8 @@ When compiling, signing or uploading fails locally, the document returns to `Dra
 
 In the `local` and `testing` environments uploads return `fake-track-id-{id}` without contacting SII, and the SOAP services refuse to run.
 
+The SOAP upload of a DTE envelope that times out, can't connect or gets a 5xx is posted again, up to 5 more times, so SII may receive the same file more than once. Receipt envelopes and IECV books are not retried that way. The crate does not detect a repeat: SII's boleta status list has `RPT` ("Envio Repetido Rechazado"), but how SII answers a repeated SOAP upload is not something this crate verifies, so check the SII website when a track id behaves oddly.
+
 ## Certificates
 
 The default resolver reads one PKCS#12 file from `certificate.disk` and `certificate.path` (default `local`, `dte/certificate.p12`) with `certificate.password`. For several signers, bind a `CertificateResolver`:
@@ -543,7 +545,7 @@ SII makes each business use one address to send and receive DTE XML.
 
 ### Reading
 
-The `dte:fetch-mailbox` command (`--driver`, `--sender`) reads unread messages with the driver in `mailbox.default` and processes them: it validates signatures, asks SII about each document, stores the vendor documents and applies the responses to yours. A message is marked read only after it was processed, and the same message twice creates one record. A forged document is stored as `Forged` and never answered. Outside certification and production the SII check refuses to run, so no document is processed.
+The `dte:fetch-mailbox` command (`--driver`, `--sender`) reads unread messages with the driver in `mailbox.default` and processes them: it validates signatures, asks SII about each document, stores the vendor documents and applies the responses to yours. A message is marked read once it was processed, and also when it can never be processed (no XML, malformed, refused or badly signed), which is logged; a failure of the database, SII or the network leaves it unread for the next run. The same message twice creates one record. A forged document is stored as `Forged` and never answered. Outside certification and production the SII check refuses to run, so no document is processed.
 
 Drivers: `imap` (feature `imap`), `google`, `microsoft` (REST, no SDK; set `drivers.microsoft.mailbox`), and `aws_ses` (feature `ses`). POP3 is not supported. Add your own by binding the `MailboxDriver` contract, and replace the MIME parser with `MimeMessageParser`:
 

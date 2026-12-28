@@ -292,6 +292,12 @@ async fn broken_input_is_reported_before_anything_is_written(
         ),
         (invoice().for_test_case("nope"), "Invalid test case format"),
         (invoice().as_exempt(Some(-1)), "cannot be negative"),
+        (
+            invoice()
+                .as_exempt(None)
+                .global_discount(10, true, Default::default(), None),
+            "no taxable amount",
+        ),
         (invoice().with_net_amount_indicator(3), "IndMntNeto"),
         (
             invoice().global_discount(-1, false, Default::default(), None),

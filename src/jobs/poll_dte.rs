@@ -50,8 +50,11 @@ async fn poll(mut dte: SiiDte) -> laravel::Result<()> {
     // Whether accepted, `None` while SII has no verdict.
     let (verdict, raw) = if receipt {
         let status = BoletaRestGateway.document_status(&dte).await?;
-        let verdict = match status["estado"].as_str() {
-            Some("DOK") => Some(true),
+        // SII's specification names the field `codigo`; PHP reads `estado`.
+        let code = status["estado"].as_str().or(status["codigo"].as_str());
+        let verdict = match code {
+            // `RPR` and `RLV` are accepted with repairs; the stored answer records them.
+            Some("DOK" | "RPR" | "RLV") => Some(true),
             Some("RCH") => Some(false),
             Some(code) if REJECTED.contains(&code) => Some(false),
             _ => None,
