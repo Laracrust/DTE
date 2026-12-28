@@ -80,6 +80,21 @@ pub enum DteError {
     #[error("{0}")]
     #[status(409)]
     PackClaim(String),
+
+    /// A PDF417 setting is out of range, or the image cannot be written.
+    #[error("{0}")]
+    #[status(500)]
+    InvalidBarcodeOption(String),
+
+    /// The data does not fit a PDF417 barcode at the chosen settings.
+    #[error("{0}")]
+    #[status(422)]
+    BarcodeLimits(String),
+
+    /// The document has no readable TED. PHP `InvalidArgumentException` of `TedExtractor`.
+    #[error("{0}")]
+    #[status(422)]
+    InvalidTed(String),
 }
 
 impl DteError {
