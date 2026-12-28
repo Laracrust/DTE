@@ -17,7 +17,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.timestamp("depleted_at").nullable();
             table.long_text("xml");
             table.timestamps();
-            table.unique(["issuer_num", "issuer_vd", "document_type", "folio_from", "folio_to"]);
+            // The conventional name passes the 63 characters of PostgreSQL and MySQL's 64.
+            table
+                .unique(["issuer_num", "issuer_vd", "document_type", "folio_from", "folio_to"])
+                .name("sii_cafs_issuer_range_unique");
         })
         .await
 }

@@ -1,5 +1,6 @@
 //! An issued document and its lifecycle.
 
+mod annulment;
 mod cession;
 mod corrections;
 mod pdf;

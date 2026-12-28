@@ -19,7 +19,10 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.timestamp("validated_at").nullable();
             table.timestamp("claimed_at").nullable();
             table.timestamps();
-            table.unique(["issuer_num", "issuer_vd", "receiver_num", "receiver_vd", "document_type", "folio"]);
+            // The conventional name passes the 63 characters of PostgreSQL and MySQL's 64.
+            table
+                .unique(["issuer_num", "issuer_vd", "receiver_num", "receiver_vd", "document_type", "folio"])
+                .name("sii_inbound_documents_identity_unique");
             table.index(["status"]);
             table.index(["claim_status"]);
         })

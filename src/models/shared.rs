@@ -11,17 +11,35 @@ macro_rules! status_model {
         impl $model {
             /// Saves the new status.
             ///
+            /// The stored row decides, not this instance, and the write applies only while the
+            /// row is still as it was read.
+            ///
             /// # Errors
             ///
             /// Returns [`DteError::TerminalStatus`](crate::DteError::TerminalStatus) when the
-            /// current status is final and differs, writing nothing; fails when the row can't be
-            /// written.
+            /// stored status is final and differs, and
+            /// [`DteError::AlreadyProcessing`](crate::DteError::AlreadyProcessing) when it changed
+            /// while being written, writing nothing; fails when the row can't be read or written.
             pub async fn transition_to(&mut self, status: $status) -> laravel::Result<()> {
-                if self.status != status && self.status.is_terminal_state() {
-                    return Err($crate::DteError::TerminalStatus.into());
+                let stored = Self::query()
+                    .use_write_connection()
+                    .find_or_fail(self.id)
+                    .await?;
+
+                if stored.status != status {
+                    if stored.status.is_terminal_state() {
+                        return Err($crate::DteError::TerminalStatus.into());
+                    }
+
+                    let unchanged =
+                        Self::query().filter(Self::id.eq(self.id) & Self::status.eq(stored.status));
+
+                    if laravel::model::update!(unchanged { status }).await? < 1 {
+                        return Err($crate::DteError::AlreadyProcessing.into());
+                    }
                 }
 
-                laravel::model::update!(self { status }).await?;
+                self.status = status;
 
                 Ok(())
             }

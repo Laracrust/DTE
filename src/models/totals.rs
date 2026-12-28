@@ -45,7 +45,11 @@ impl TotalsCalculator {
         let taxes = aggregate_taxes(items);
 
         if document_type == DteType::InvoiceExempt {
-            let exempt = exempt_override.unwrap_or_else(|| sum(items, |_| true));
+            let mut exempt = exempt_override.unwrap_or_else(|| sum(items, |_| true));
+
+            for modifier in modifiers.iter().filter(|modifier| modifier.target == 1) {
+                exempt += effect(modifier, exempt);
+            }
 
             return HeaderTotals {
                 exempt,
@@ -73,18 +77,10 @@ impl TotalsCalculator {
         };
 
         for modifier in modifiers {
-            let source = if modifier.target == 1 { exempt } else { net };
-            let value = if modifier.value_type == "%" {
-                (source as f64 * (modifier.value / 100.0)).round() as i64
-            } else {
-                modifier.value.round() as i64
-            };
-            let effect = if modifier.kind == "D" { -value } else { value };
-
             if modifier.target == 1 {
-                exempt += effect;
+                exempt += effect(modifier, exempt);
             } else {
-                net += effect;
+                net += effect(modifier, net);
             }
         }
 
@@ -125,6 +121,17 @@ impl TotalsCalculator {
 
         (net as f64 * self.iva).round() as i64
     }
+}
+
+/// What a global modifier adds to `source`; a discount is negative.
+fn effect(modifier: &GlobalModifierData, source: i64) -> i64 {
+    let value = if modifier.value_type == "%" {
+        (source as f64 * (modifier.value / 100.0)).round() as i64
+    } else {
+        modifier.value.round() as i64
+    };
+
+    if modifier.kind == "D" { -value } else { value }
 }
 
 /// Adds the amounts of the items `keep` accepts.

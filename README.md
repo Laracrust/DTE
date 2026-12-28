@@ -408,7 +408,7 @@ async fn example(dte: SiiDte) -> laravel::Result<()> {
 
 ### Failures
 
-When compiling, signing or uploading fails locally, the document returns to `Draft` with the stage and message in `failure` (`has_failure()`), and `DteFailed` is dispatched. The folio is released only when SII may have used it. Documents and envelopes stuck by a crashed worker are recovered by `dte:process-envelope {id} --reclaim-stale` after 30 minutes. A `sending` envelope may or may not have reached SII, so reclaiming it can upload it twice.
+When compiling, signing or uploading fails locally, the document returns to `Draft` with the stage and message in `failure` (`has_failure()`), and `DteFailed` is dispatched. The folio is released only when SII may have used it. Documents and envelopes stuck by a crashed worker are recovered by `dte:process-envelope {id} --reclaim-stale` after 30 minutes; until then a document that is building can't be compiled again. A `sending` envelope may or may not have reached SII, so reclaiming it can upload it twice.
 
 ## Envelopes and receipts
 
@@ -483,7 +483,7 @@ async fn example() -> laravel::Result<()> {
 }
 ```
 
-Annulment is all or nothing, and refuses folios already handed out (`annul_used_folios` accepts them). It is **local only**: SII annuls folios through its website, and only for documents never sent. `dte.is_folio_annulled()` tells whether a document's folio is annulled.
+Annulment is all or nothing, and refuses folios already handed out (`annul_used_folios` accepts them). It is **local only**: SII annuls folios through its website, and only for documents never sent. `dte.annul_folio("Damaged")` annuls the folio a document holds, and `dte.is_folio_annulled()` tells whether it is annulled.
 
 ## IECV books
 
@@ -511,7 +511,7 @@ async fn example(sales: Vec<SiiDte>) -> laravel::Result<()> {
 }
 ```
 
-`sales_xml` and `purchases_xml` write and sign without storing or uploading. A period may be filed again while the book is local or `Failed`; once SII ruled, it is closed. The issuer's resolution and the sender resolver fill what you do not set. From the command line: `dte:send-iecv --period=2026-09 --type=sales --issuer=76123456-0`, then `dte:poll-iecv-status`.
+`sales_xml` and `purchases_xml` write and sign without storing or uploading. A period may be filed again while the book is local or `Failed`; once SII ruled, it is closed. The issuer's resolution and the sender resolver fill what you do not set. A purchases book links only your own purchase invoices (46); from the command line, they are the only documents it takes, and the sales book takes the rest. From the command line: `dte:send-iecv --period=2026-09 --type=sales --issuer=76123456-0`, then `dte:poll-iecv-status`.
 
 To flag a purchase invoice you issue as common-use IVA, use `with_common_use_iva(true)`; the books emit `IVAUsoComun` for it. The proportional factor exists only in the purchases book.
 
@@ -819,7 +819,6 @@ Set values in `with_config` through `config.section_mut::<DteConfig>()`, or with
 | `build`, `draft` with a `$sync` flag | `build` and `build_sync`, `send` and `send_sync` | Named methods instead of flags |
 | `vendor:publish` of config, migrations and schemas | Set in code; migrations come with the provider | Laravel Rust has no publishing |
 | Exchange address looked up at SII over SOAP (`getEmailByCodigo`) | `ExchangeDirectory` contract; the default knows none, so automatic sending mails nothing | The service is not documented in SII's material |
-| `SiiDte::annulFolio` | Not ported; annul through the CAF (`annul_used_folios`) | Not ported yet |
 | AEC sent to SII in envelopes | The AEC file is built and signed, not uploaded | The PHP package has no code for the upload either |
 | `sii_certificate`, `sii_caf`, `sii_rut` rule strings | `ValidCertificate`, `ValidCaf`, and the `laracrust-rut` rules | Rules are types |
 | `sii_certificate` checks the MIME type | Only opens the file | A file that opens is a PKCS#12 |
@@ -839,7 +838,9 @@ Set values in `with_config` through `config.section_mut::<DteConfig>()`, or with
 | Documents of a rejected IECV book | Can't be filed again, as PHP | Kept |
 | PHP defects found while porting | Fixed where SII's documentation or schemas say otherwise | See below |
 
-The XML differs from PHP's where PHP's is invalid for SII: element order in `IdDoc` and `Emisor`, the transport block, `MontoNF`, receipt envelopes, IECV additional taxes and purchase references, and `&` in the stamp. Also: a repeated mail never overwrites a stored document, a claim reserves the document first, a failed book is marked `Failed`, an accepted purchases period can't be filed twice, and SII receives `RFT` and `ERM` for goods claims.
+The XML differs from PHP's where PHP's is invalid for SII: element order in `IdDoc` and `Emisor`, the transport block, `MontoNF`, receipt envelopes, IECV additional taxes and purchase references, and `&` in the stamp. Also: a repeated mail never overwrites a stored document, a claim reserves the document first, a failed book is marked `Failed`, a purchases book never takes your sales, a boleta upload SII reports as `REC` is still processing, an accepted purchases period can't be filed twice, and SII receives `RFT` and `ERM` for goods claims.
+
+MySQL returns the keys of a JSON column sorted, so there the additional taxes of a document are listed by code instead of in the order they were added, as PHP's would be.
 
 ## Laravel Boost
 

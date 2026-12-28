@@ -470,11 +470,14 @@ async fn a_receipt_poll_reads_the_json_state(app: Application) -> laravel::Resul
 async fn the_command_leases_due_envelopes_and_caps_the_delay(
     app: Application,
 ) -> laravel::Result<()> {
-    app.travel_to(laravel::now().timestamp());
+    // MySQL rounds stored moments, and counts a write of the same values as no row changed, so
+    // the clock stands on whole seconds and moves between writes.
+    app.freeze_second();
     for _ in 0..17 {
         uploaded("dte", 0, 0).await?;
     }
     let queue = queue::fake();
+    app.travel(SignedDuration::from_secs(1));
 
     app.command("dte:poll-track-status")
         .await
@@ -485,9 +488,98 @@ async fn the_command_leases_due_envelopes_and_caps_the_delay(
     queue.assert_pushed_where::<PollEnvelope>(|job| job.delay() == SignedDuration::from_secs(900));
 
     // Leased: the first one is due at once, the others not until their delay passes.
+    app.travel(SignedDuration::from_secs(1));
     app.command("dte:poll-track-status")
         .await
         .assert_error_output_contains("Dispatched 1 polling jobs");
+
+    Ok(())
+}
+
+/// Accepts every document while SII is still answering, as a faster poll would.
+struct AcceptingMeanwhile;
+
+#[async_trait::async_trait]
+impl laracrust_dte::contracts::TokenProvider for AcceptingMeanwhile {
+    async fn token(
+        &self,
+        _issuer: &laracrust_dte::Rut,
+        _base_url: Option<&str>,
+    ) -> laravel::Result<laracrust_dte::data::Token> {
+        model::update!(SiiDte::query().filter(SiiDte::id.gt(0_i64)) {
+            status: DteStatus::Accepted,
+        })
+        .await?;
+
+        Ok(laracrust_dte::data::Token::new("t", i64::MAX))
+    }
+
+    async fn refresh(
+        &self,
+        issuer: &laracrust_dte::Rut,
+        base_url: Option<&str>,
+    ) -> laravel::Result<laracrust_dte::data::Token> {
+        self.token(issuer, base_url).await
+    }
+}
+
+fn overtaken() -> Application {
+    crate::common::configure()
+        .with_config(|config, _| {
+            let dte = config.section_mut::<DteConfig>();
+            dte.environment = Some("certification".to_owned());
+            dte.certificate.password = Some("password".to_owned());
+        })
+        .with_services(|app| {
+            app.singleton_as(async |_app| {
+                Ok(std::sync::Arc::new(AcceptingMeanwhile)
+                    as std::sync::Arc<
+                        dyn laracrust_dte::contracts::TokenProvider,
+                    >)
+            });
+        })
+        .refresh_database()
+        .create()
+}
+
+#[laravel::test(app = overtaken)]
+async fn a_late_verdict_does_not_overwrite_an_accepted_document(
+    app: Application,
+) -> laravel::Result<()> {
+    certificate_on_disk().await?;
+    let _http = answering("", &sii("<ESTADO>FAU</ESTADO>"), serde_json::json!({})).await?;
+    let (_, dtes) = uploaded("dte", 1, 0).await?;
+    let mut sent = dtes[0].clone();
+    model::update!(sent {
+        issued_on: Some("2026-08-06".parse::<laravel::time::civil::Date>()?)
+    })
+    .await?;
+    let events = event::fake();
+
+    poll_dte(&app, sent.id).await;
+
+    assert_eq!(dte(sent.id).await?.status, DteStatus::Accepted);
+    events.assert_dispatched_times::<DteRejected>(0);
+
+    Ok(())
+}
+
+#[laravel::test(app = certification)]
+async fn a_rejected_envelope_keeps_accepted_documents(app: Application) -> laravel::Result<()> {
+    certificate_on_disk().await?;
+    let _http = answering(&sii("<ESTADO>RCT</ESTADO>"), "", serde_json::json!({})).await?;
+    let (sent, dtes) = uploaded("dte", 1, 0).await?;
+    let mut accepted = dtes[0].clone();
+    model::update!(accepted {
+        status: DteStatus::Accepted
+    })
+    .await?;
+
+    poll(&app, sent.id).await;
+
+    let kept = dte(accepted.id).await?;
+    assert_eq!(kept.status, DteStatus::Accepted);
+    assert_eq!(kept.sii_dte_envelope_id, Some(sent.id));
 
     Ok(())
 }

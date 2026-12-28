@@ -39,7 +39,8 @@ impl TrackStatus {
     /// Returns whether SII is still working on it.
     #[must_use]
     pub fn is_processing(&self) -> bool {
-        matches!(self.status.as_str(), "CRT" | "FOK" | "PRD" | "SOK")
+        // `REC` is "Envio recibido" in SII's boleta API, unlike the SOAP `REC` of envelopes.
+        matches!(self.status.as_str(), "REC" | "CRT" | "FOK" | "PRD" | "SOK")
     }
 
     /// Returns whether SII refused it.
@@ -47,7 +48,7 @@ impl TrackStatus {
     pub fn is_rejected(&self) -> bool {
         matches!(
             self.status.as_str(),
-            "RCH" | "RCO" | "VOF" | "RFR" | "RPT" | "REC"
+            "RCH" | "RCO" | "VOF" | "RFR" | "RPT" | "RSC" | "RCT"
         )
     }
 }

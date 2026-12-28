@@ -375,9 +375,10 @@ async fn filing_links_the_documents_and_closes_the_period(app: Application) -> l
     let mut entry = IecvPurchaseData::new(33, 7, "2020-09-10".parse()?, company());
     entry.amount_net = 1_000;
     let purchases = book.send_purchases(std::slice::from_ref(&entry)).await?;
+    // An own sale stays in the sales book it is in.
     assert_eq!(
         SiiDte::find_or_fail(dte.id).await?.sii_iecv_id,
-        Some(purchases.id)
+        Some(sent.id)
     );
     assert_eq!(SiiDte::find_or_fail(fresh.id).await?.sii_iecv_id, None);
     mark(&purchases, IecvStatus::Failed).await?;
@@ -534,6 +535,9 @@ async fn a_sync_queue_does_not_ask_again_at_once(_app: Application) -> laravel::
 
 #[laravel::test(app = database)]
 async fn the_poll_command_queues_each_due_book_once(app: Application) -> laravel::Result<()> {
+    // MySQL rounds stored moments, and counts a write of the same values as no row changed, so
+    // the clock stands on whole seconds and moves between writes.
+    app.freeze_second();
     let queue = queue::fake();
     let older = uploaded().await?;
     let newer = uploaded().await?;
@@ -553,6 +557,7 @@ async fn the_poll_command_queues_each_due_book_once(app: Application) -> laravel
     );
 
     // As PHP, a book leased without delay is due again at once; the job itself writes only once.
+    app.travel(1_i64.seconds());
     app.command("dte:poll-iecv-status")
         .await
         .assert_successful()
@@ -584,6 +589,11 @@ async fn the_send_command_files_the_month(app: Application) -> laravel::Result<(
         .assert_successful()
         .assert_error_output_contains("(VENTA 2020-08) sent with Track ID: fake-iecv-track-id-");
     app.travel(1_i64.seconds());
+    let mut bought = document("2020-08-30", 2).await?;
+    update!(bought {
+        document_type: DteType::PurchaseInvoice.code() as u8
+    })
+    .await?;
     app.command(
         "dte:send-iecv --type compra --period 2020-08 --issuer 11111111-1 --sender 12345678-5",
     )
@@ -596,6 +606,74 @@ async fn the_send_command_files_the_month(app: Application) -> laravel::Result<(
     assert_eq!(
         books.iter().last().map(|book| book.sender.num),
         Some(12_345_678)
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = documents::app)]
+async fn a_purchase_book_leaves_own_sales_alone(app: Application) -> laravel::Result<()> {
+    documents::prepare(&app).await?;
+    let _queue = queue::fake();
+    let sale = document("2020-08-10", 1).await?;
+
+    app.command("dte:send-iecv --type purchases --period 2020-08 --issuer 11111111-1")
+        .await
+        .assert_exit_code(1)
+        .assert_error_output_contains("No documents found");
+
+    let mut bought = document("2020-08-11", 2).await?;
+    update!(bought {
+        document_type: DteType::PurchaseInvoice.code() as u8
+    })
+    .await?;
+    app.command("dte:send-iecv --type purchases --period 2020-08 --issuer 11111111-1")
+        .await
+        .assert_successful();
+
+    let book = SiiIecv::query().first_or_fail().await?;
+    assert!(book.xml.clone().unwrap_or_default().contains("77777777-7"));
+    assert_eq!(
+        SiiDte::find_or_fail(bought.id).await?.sii_iecv_id,
+        Some(book.id)
+    );
+    assert_eq!(SiiDte::find_or_fail(sale.id).await?.sii_iecv_id, None);
+
+    // The sales book neither takes the purchase invoice nor is blocked by it.
+    mark(&book, IecvStatus::Accepted).await?;
+    app.travel(1_i64.seconds());
+    app.command("dte:send-iecv --type sales --period 2020-08 --issuer 11111111-1")
+        .await
+        .assert_successful();
+    assert_eq!(
+        SiiDte::find_or_fail(bought.id).await?.sii_iecv_id,
+        Some(book.id)
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = documents::app)]
+async fn an_error_while_linking_marks_the_book_failed(app: Application) -> laravel::Result<()> {
+    documents::prepare(&app).await?;
+    let mut bought = document("2020-09-11", 2).await?;
+    update!(bought {
+        document_type: DteType::PurchaseInvoice.code() as u8
+    })
+    .await?;
+    laravel::db::table("sii_dtes")
+        .update(laravel::db::values! { status: "unreadable" })
+        .await?;
+    let entry = IecvPurchaseData::new(46, 2, "2020-09-11".parse()?, company());
+
+    let result = IecvBook::new(company(), "2020-09")
+        .send_purchases(&[entry])
+        .await;
+
+    assert!(result.is_err());
+    assert_eq!(
+        SiiIecv::query().first().await?.map(|book| book.status),
+        Some(IecvStatus::Failed)
     );
 
     Ok(())

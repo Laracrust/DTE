@@ -8,7 +8,7 @@ use crate::config::DteConfig;
 use crate::enums::DteEnvironment;
 use crate::error::DteError;
 
-/// Children first, so that databases without a way to defer foreign keys work too. Books are kept,
+/// Children first, so that no foreign key is broken. Books are kept,
 /// as PHP keeps them.
 const TABLES: &[&str] = &[
     "sii_aec_cessions",
@@ -23,7 +23,7 @@ const TABLES: &[&str] = &[
     "sii_cafs",
 ];
 
-/// Truncate all DTE-related database records (documents, envelopes, interchanges, CAFs).
+/// Delete all DTE-related database records (documents, envelopes, interchanges, CAFs).
 #[derive(clap::Parser)]
 #[command(name = "dte:purge")]
 pub struct PurgeCommand {
@@ -51,16 +51,16 @@ impl PurgeCommand {
             return Ok(());
         }
 
-        db::default_connection()?
-            .schema()
-            .without_foreign_key_constraints(async |_| {
-                for table in TABLES {
-                    db::table(*table).truncate().await?;
-                }
+        // Deletes, not truncates: MySQL commits on `TRUNCATE`, which breaks an open transaction
+        // (such as the one around every database test) and leaves a failed purge half done.
+        db::transaction(async |_| {
+            for table in TABLES {
+                db::table(*table).delete().await?;
+            }
 
-                Ok(())
-            })
-            .await?;
+            Ok(())
+        })
+        .await?;
 
         console.info("All DTE records purged.");
 

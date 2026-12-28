@@ -27,7 +27,7 @@ pub struct ProcessOptions {
 ///
 /// `sending` is stored before the upload starts, so a repeated run never uploads twice. A failed
 /// upload marks the envelope `failed` and returns its documents to the outbox, or to draft once
-/// they used all their retries.
+/// they used all their retries. A failure before the upload leaves the envelope as it was.
 ///
 /// # Errors
 ///
@@ -59,27 +59,27 @@ pub async fn process_envelope(id: i64, options: ProcessOptions) -> laravel::Resu
         .into());
     }
 
-    let mut envelope = fresh(id).await?;
-    let stored = payload_xml(id).await?.filter(|_| was_signed);
-    let xml = match stored.filter(|xml| !xml.trim().is_empty()) {
-        Some(xml) => xml,
-        None => {
-            assemble(&mut envelope).await?;
-            payload_xml(id).await?.ok_or(DteError::MissingXml)?
+    // Boxed: a debug build overflows a 2 MB thread stack with this future inline.
+    let (mut envelope, xml) = match Box::pin(prepare(id, was_signed)).await {
+        Ok(prepared) => prepared,
+        Err(error) => {
+            // Nothing reached SII, so a retry may run again.
+            update!(
+                SiiDteEnvelope::query().filter(
+                    SiiDteEnvelope::id.eq(id)
+                        & SiiDteEnvelope::status.is_in(vec![
+                            EnvelopeStatus::Assembling,
+                            EnvelopeStatus::Sending
+                        ])
+                ) {
+                    status: source.status,
+                }
+            )
+            .await?;
+
+            return Err(error);
         }
     };
-
-    // Persisted first: a crash during the upload leaves `sending` behind.
-    update!(envelope {
-        status: EnvelopeStatus::Sending
-    })
-    .await?;
-
-    EnvelopeSending {
-        envelope: envelope.clone(),
-    }
-    .dispatch()
-    .await?;
 
     let uploaded = upload(envelope.clone(), xml).await;
     let track_id = match uploaded {
@@ -120,6 +120,33 @@ pub async fn process_envelope(id: i64, options: ProcessOptions) -> laravel::Resu
     .await?;
 
     Ok(envelope)
+}
+
+/// Assembles the claimed envelope (unless already signed) and leaves it `sending`.
+async fn prepare(id: i64, was_signed: bool) -> laravel::Result<(SiiDteEnvelope, String)> {
+    let mut envelope = fresh(id).await?;
+    let stored = payload_xml(id).await?.filter(|_| was_signed);
+    let xml = match stored.filter(|xml| !xml.trim().is_empty()) {
+        Some(xml) => xml,
+        None => {
+            assemble(&mut envelope).await?;
+            payload_xml(id).await?.ok_or(DteError::MissingXml)?
+        }
+    };
+
+    // Persisted first: a crash during the upload leaves `sending` behind.
+    update!(envelope {
+        status: EnvelopeStatus::Sending
+    })
+    .await?;
+
+    EnvelopeSending {
+        envelope: envelope.clone(),
+    }
+    .dispatch()
+    .await?;
+
+    Ok((envelope, xml))
 }
 
 /// Puts envelopes stuck `assembling` or `sending` back to pending, and documents stuck

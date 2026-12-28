@@ -24,17 +24,21 @@ const STAMP_NAME_CHARACTERS: usize = 40;
 ///
 /// # Errors
 ///
-/// Returns [`DteError::AlreadyProcessing`] when another process claimed it,
+/// Returns [`DteError::AlreadyProcessing`] when another process claimed it or it is building,
 /// [`DteError::NotCompilable`] for a status that does not compile, and the failures of the steps.
 pub async fn compile(dte: SiiDte) -> laravel::Result<SiiDte> {
     let id = dte.id;
 
-    match run(dte).await {
+    let mut claimed = false;
+
+    match run(dte, &mut claimed).await {
         Ok(dte) => Ok(dte),
+        // A run that never won the claim must not touch the winner's work.
+        Err(error) if !claimed => Err(error),
         Err(error) => {
             let stored = super::fresh(id).await?;
 
-            // Only this run's claim is undone: a pending document belongs to someone else.
+            // A document that left these states meanwhile is not this run's to undo.
             if matches!(stored.status, DteStatus::Building | DteStatus::Signing) {
                 let kind = error
                     .downcast_ref::<DteError>()
@@ -60,10 +64,11 @@ fn variant_name(debug: &str) -> String {
 }
 
 /// The steps of [`compile`], in order.
-async fn run(mut dte: SiiDte) -> laravel::Result<SiiDte> {
+async fn run(mut dte: SiiDte, claimed: &mut bool) -> laravel::Result<SiiDte> {
     DteCompiling { dte: dte.clone() }.dispatch().await?;
 
     claim(&mut dte).await?;
+    *claimed = true;
 
     if dte.folio.is_none() || dte.sii_caf_id.is_none() {
         match allocate_folio(&dte).await {
@@ -135,14 +140,11 @@ async fn run(mut dte: SiiDte) -> laravel::Result<SiiDte> {
     Ok(dte)
 }
 
-/// Takes a pending document for this process; a building one is already ours.
+/// Takes a pending document for this process. A building one belongs to another run; if that run
+/// crashed, [`reclaim_stale`](crate::envelopes::reclaim_stale) returns it to draft.
 async fn claim(dte: &mut SiiDte) -> laravel::Result<()> {
-    if dte.status != DteStatus::Pending {
-        if dte.status.is_not_compilable() {
-            return Err(DteError::NotCompilable.into());
-        }
-
-        return Ok(());
+    if dte.status.is_not_compilable() {
+        return Err(DteError::NotCompilable.into());
     }
 
     let claimed = update!(
@@ -172,11 +174,20 @@ async fn allocate_folio(dte: &SiiDte) -> laravel::Result<()> {
         &dte.issuer,
         dte.dte_type()?,
         async move |caf: &SiiCaf, folio: u32| {
-            update!(SiiDte::query().filter(SiiDte::id.eq(id)) {
-                sii_caf_id: Some(caf.id),
-                folio: Some(folio),
-            })
+            let assigned = update!(
+                SiiDte::query().filter(
+                    SiiDte::id.eq(id) & (SiiDte::folio.is_null() | SiiDte::sii_caf_id.is_null())
+                ) {
+                    sii_caf_id: Some(caf.id),
+                    folio: Some(folio),
+                }
+            )
             .await?;
+
+            // The error rolls the folio back to the CAF.
+            if assigned < 1 {
+                return Err(DteError::AlreadyProcessing.into());
+            }
 
             Ok(())
         },

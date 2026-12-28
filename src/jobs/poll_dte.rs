@@ -95,29 +95,48 @@ async fn poll(mut dte: SiiDte) -> laravel::Result<()> {
     }
 
     let now = laravel::now().timestamp();
+    let Some(accepted) = verdict else {
+        tracing::warn!(dte_id = dte.id, %raw, "Unknown or non-terminal SII DTE status received.");
 
-    match verdict {
-        Some(true) => {
-            update!(dte {
-                repairs,
-                status: DteStatus::Accepted,
-                accepted_at: Some(now),
-            })
-            .await?;
-            DteAccepted { dte }.dispatch().await?;
-        }
-        Some(false) => {
-            update!(dte {
-                repairs,
-                status: DteStatus::Rejected,
-                rejected_at: Some(now),
-            })
-            .await?;
-            DteRejected { dte }.dispatch().await?;
-        }
-        None => {
-            tracing::warn!(dte_id = dte.id, %raw, "Unknown or non-terminal SII DTE status received.");
-        }
+        return Ok(());
+    };
+    // The call is slow: only a document still as it was read takes the verdict.
+    let unchanged =
+        SiiDte::query().filter(SiiDte::id.eq(dte.id) & SiiDte::where_status(dte.status));
+    let written = if accepted {
+        update!(unchanged {
+            repairs,
+            status: DteStatus::Accepted,
+            accepted_at: Some(now),
+        })
+        .await?
+    } else {
+        update!(unchanged {
+            repairs,
+            status: DteStatus::Rejected,
+            rejected_at: Some(now),
+        })
+        .await?
+    };
+
+    if written < 1 {
+        tracing::warn!(
+            dte_id = dte.id,
+            "The DTE changed while SII was asked; verdict dropped."
+        );
+
+        return Ok(());
+    }
+
+    dte = SiiDte::query()
+        .use_write_connection()
+        .find_or_fail(dte.id)
+        .await?;
+
+    if accepted {
+        DteAccepted { dte }.dispatch().await?;
+    } else {
+        DteRejected { dte }.dispatch().await?;
     }
 
     Ok(())

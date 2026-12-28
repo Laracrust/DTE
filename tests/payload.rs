@@ -51,15 +51,25 @@ async fn stored_payload(dte_id: i64, golden: &Value) -> laravel::Result<SiiDtePa
     let georef = column("emission_georef");
     let timber = column("timber_handling");
 
-    db::query!(
-        "INSERT INTO sii_dte_payloads (sii_dte_id, header_id_doc, header_issuer, header_receiver, \
-         header_transport, header_totals, header_other_currency, detail_items, subtotals, \
-         global_modifiers, \"references\", commissions, emission_georef, timber_handling) VALUES \
-         ({dte_id}, {id_doc}, {issuer}, {receiver}, {transport}, {totals}, {currency}, {items}, \
-         {subtotals}, {modifiers}, {references}, {commissions}, {georef}, {timber})"
-    )
-    .statement()
-    .await?;
+    // Not raw SQL: `references` is a reserved word that each database quotes its own way.
+    db::table("sii_dte_payloads")
+        .insert(db::values! {
+            sii_dte_id: dte_id,
+            header_id_doc: id_doc,
+            header_issuer: issuer,
+            header_receiver: receiver,
+            header_transport: transport,
+            header_totals: totals,
+            header_other_currency: currency,
+            detail_items: items,
+            subtotals: subtotals,
+            global_modifiers: modifiers,
+            "references": references,
+            commissions: commissions,
+            emission_georef: georef,
+            timber_handling: timber,
+        })
+        .await?;
 
     SiiDtePayload::query()
         .filter(SiiDtePayload::sii_dte_id.eq(dte_id))

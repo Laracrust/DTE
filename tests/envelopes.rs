@@ -412,3 +412,63 @@ async fn reclaiming_frees_what_a_crash_left_behind(app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test(app = documents::app)]
+async fn accepted_and_sent_documents_are_shared_and_rejected_ones_left_out(
+    app: Application,
+) -> laravel::Result<()> {
+    documents::prepare(&app).await?;
+    let envelope = pending("ground_truth_set").await?;
+    let receiver = Rut::from_num(77_777_777);
+    let dtes = SiiDte::query()
+        .filter(SiiDte::sii_dte_envelope_id.eq(envelope.id))
+        .get()
+        .await?;
+
+    for (index, dte) in dtes.into_iter().enumerate() {
+        let mut dte: SiiDte = dte;
+        let status = match index {
+            0 => DteStatus::Sent,
+            1 => DteStatus::Rejected,
+            _ => DteStatus::Accepted,
+        };
+        model::update!(dte { status }).await?;
+    }
+
+    let shared = assemble_for_sharing(&envelope, &receiver).await?;
+
+    let total = SiiDte::query()
+        .filter(SiiDte::sii_dte_envelope_id.eq(envelope.id))
+        .count()
+        .await?;
+    assert_eq!(shared.matches("<DTE ").count() as u64, total - 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = documents::app)]
+async fn a_failed_assembly_leaves_the_envelope_retryable(app: Application) -> laravel::Result<()> {
+    documents::prepare(&app).await?;
+    let mut envelope = pending("ground_truth_set").await?;
+    model::update!(envelope {
+        kind: "boleta".to_owned()
+    })
+    .await?;
+
+    assert!(
+        process_envelope(envelope.id, ProcessOptions::default())
+            .await
+            .is_err()
+    );
+    let mut stored = SiiDteEnvelope::find_or_fail(envelope.id).await?;
+    assert_eq!(stored.status, EnvelopeStatus::Pending);
+
+    model::update!(stored {
+        kind: "dte".to_owned()
+    })
+    .await?;
+    let done = process_envelope(envelope.id, ProcessOptions::default()).await?;
+    assert_eq!(done.status, EnvelopeStatus::Uploaded);
+
+    Ok(())
+}

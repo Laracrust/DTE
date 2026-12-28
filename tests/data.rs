@@ -397,3 +397,14 @@ fn a_whole_document_is_checked_block_by_block() {
         "global_modifiers.items.0.type",
     );
 }
+
+#[test]
+fn a_received_boleta_upload_is_still_processing() {
+    let state = |code: &str| TrackStatus::from_response(json!({ "estado": code }));
+
+    // knowledge/documentation/boleta_openapi.yaml: REC is "Envio recibido".
+    assert!(state("REC").is_processing() && !state("REC").is_rejected());
+    for code in ["RSC", "RCT"] {
+        assert!(state(code).is_rejected(), "{code}");
+    }
+}

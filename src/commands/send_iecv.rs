@@ -6,7 +6,7 @@ use laravel::console::clap;
 use laravel::time::ToSpan;
 use laravel::time::civil::Date;
 
-use crate::enums::{DteStatus, IecvType};
+use crate::enums::{DteStatus, DteType, IecvType};
 use crate::iecv::{IecvBook, IecvPurchaseData};
 use crate::models::SiiDte;
 
@@ -61,7 +61,7 @@ impl SendIecvCommand {
             "purchases" | "purchase" | "compra" => IecvType::Purchases,
             _ => IecvType::Sales,
         };
-        let dtes = documents(&issuer, &period).await?;
+        let dtes = documents(&issuer, &period, kind).await?;
 
         if dtes.is_empty() {
             console.error(format!("No documents found to file for period [{period}]."));
@@ -87,17 +87,25 @@ impl SendIecvCommand {
     }
 }
 
-/// The sent or accepted documents of `issuer` dated within the month, oldest first.
+/// The sent or accepted documents of `issuer` for a book of `kind`, dated within the month, oldest
+/// first: purchase invoices (type 46) go in the purchases book, the rest in the sales one.
 ///
-/// PHP takes those of every company, and files them all as the first one's.
-async fn documents(issuer: &Rut, period: &str) -> laravel::Result<Vec<SiiDte>> {
+/// PHP takes those of every company, files them all as the first one's, and puts the sales in
+/// both books.
+async fn documents(issuer: &Rut, period: &str, kind: IecvType) -> laravel::Result<Vec<SiiDte>> {
     let start: Date = format!("{period}-01").parse()?;
+    let bought = SiiDte::where_document_type(DteType::PurchaseInvoice);
+    let of_book = match kind {
+        IecvType::Purchases => bought,
+        IecvType::Sales => !bought,
+    };
     let found = SiiDte::query()
         .filter(
             SiiDte::issuer.eq(issuer)
                 & SiiDte::folio.is_not_null()
                 & SiiDte::status.is_in([DteStatus::Accepted, DteStatus::Sent])
-                & SiiDte::issued_on.between(start, start.last_of_month()),
+                & SiiDte::issued_on.between(start, start.last_of_month())
+                & of_book,
         )
         .order_by(SiiDte::issued_on.asc())
         .order_by(SiiDte::id.asc())
@@ -116,7 +124,8 @@ fn purchase_entries(dtes: &[SiiDte]) -> Vec<IecvPurchaseData> {
                 u32::from(dte.document_type),
                 u64::from(folio),
                 issued_on,
-                dte.issuer.clone(),
+                // The counterpart of a purchase invoice is the supplier it is made out to.
+                dte.receiver.clone(),
             );
             entry.amount_net = dte.amount_net;
             entry.amount_exempt = dte.amount_exempt;

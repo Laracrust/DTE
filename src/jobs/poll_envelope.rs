@@ -272,6 +272,11 @@ async fn reject(id: i64) -> laravel::Result<()> {
         .await?;
 
         for mut dte in documents(id).await? {
+            // A document SII already ruled on keeps its verdict and its envelope.
+            if dte.status.is_terminal_state() {
+                continue;
+            }
+
             if u32::from(dte.pack_retries) < maximum {
                 update!(dte {
                     pack_retries: dte.pack_retries.saturating_add(1),

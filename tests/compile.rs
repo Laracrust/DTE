@@ -167,3 +167,50 @@ async fn the_schema_is_checked_when_enabled(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test(app = documents::app)]
+async fn a_run_that_lost_the_claim_leaves_the_winner_alone(
+    app: Application,
+) -> laravel::Result<()> {
+    documents::prepare(&app).await?;
+    let stale = pending().await?;
+    let mut winner = stored(stale.id).await?;
+    winner.transition_to(DteStatus::Building).await?;
+
+    let error = lifecycle::compile(stale.clone()).await.unwrap_err();
+
+    assert_eq!(
+        error.downcast_ref::<DteError>(),
+        Some(&DteError::AlreadyProcessing)
+    );
+    let kept = stored(stale.id).await?;
+    assert_eq!(kept.status, DteStatus::Building);
+    assert!(kept.failure.is_none());
+
+    Ok(())
+}
+
+#[laravel::test(app = documents::app)]
+async fn a_building_document_is_not_claimed_again(app: Application) -> laravel::Result<()> {
+    documents::prepare(&app).await?;
+    let mut dte = pending().await?;
+    dte.transition_to(DteStatus::Building).await?;
+
+    let error = lifecycle::compile(stored(dte.id).await?).await.unwrap_err();
+
+    assert_eq!(
+        error.downcast_ref::<DteError>(),
+        Some(&DteError::AlreadyProcessing)
+    );
+    assert_eq!(stored(dte.id).await?.folio, None);
+
+    // A build that crashed is reclaimed to draft after 30 minutes and can be built again.
+    app.travel(laravel::time::SignedDuration::from_mins(31));
+    laracrust_dte::envelopes::reclaim_stale().await?;
+    let mut draft = stored(dte.id).await?;
+    assert_eq!(draft.status, DteStatus::Draft);
+    draft.transition_to(DteStatus::Pending).await?;
+    assert_eq!(lifecycle::compile(draft).await?.status, DteStatus::Outbox);
+
+    Ok(())
+}

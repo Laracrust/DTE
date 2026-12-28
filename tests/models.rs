@@ -320,3 +320,139 @@ async fn the_caf_key_stays_out_of_debug_and_json(_app: Application) -> laravel::
 
     Ok(())
 }
+
+#[laravel::test(app = app)]
+async fn a_stale_instance_cannot_overwrite_a_final_status(
+    _app: Application,
+) -> laravel::Result<()> {
+    let dte = SiiDte::factory().sent().create().await?;
+    let mut stale = SiiDte::find_or_fail(dte.id).await?;
+    let mut fresh = SiiDte::find_or_fail(dte.id).await?;
+    fresh.transition_to(DteStatus::Accepted).await?;
+
+    let error = stale
+        .transition_to(DteStatus::Outbox)
+        .await
+        .expect_err("accepted is final");
+
+    assert_eq!(
+        error.downcast_ref::<DteError>(),
+        Some(&DteError::TerminalStatus)
+    );
+    assert_eq!(
+        SiiDte::find_or_fail(dte.id).await?.status,
+        DteStatus::Accepted
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = app)]
+async fn global_modifiers_on_the_exempt_amount_reach_an_exempt_invoice(
+    _app: Application,
+) -> laravel::Result<()> {
+    let modifier: laracrust_dte::GlobalModifierData = serde_json::from_value(serde_json::json!({
+        "type": "D", "value_type": "%", "value": 10, "target": 1
+    }))?;
+
+    let totals = laracrust_dte::models::TotalsCalculator::new(0.19).calculate(
+        &[Item::new("Milk", 1000).exempt(true)],
+        &[modifier],
+        DteType::InvoiceExempt,
+        None,
+        None,
+    );
+
+    assert_eq!((totals.exempt, totals.total), (900, 900));
+
+    Ok(())
+}
+
+/// A CAF of folios 10 to 20, at 12, and a document holding folio 10.
+async fn annullable() -> laravel::Result<(SiiCaf, SiiDte)> {
+    let mut caf = SiiCaf::factory().create().await?;
+    update!(caf {
+        folio_from: 10_u32,
+        folio_to: 20_u32,
+        folio_current: 12_u32,
+        folio_annuled: Some(Json(Vec::<[u32; 2]>::new())),
+    })
+    .await?;
+    let mut dte = SiiDte::factory().create().await?;
+    update!(dte {
+        issuer: caf.issuer.clone(),
+        sii_caf_id: Some(caf.id),
+        folio: Some(10_u32),
+    })
+    .await?;
+
+    Ok((caf, dte))
+}
+
+async fn annulled_folios(caf: &SiiCaf) -> laravel::Result<(Vec<[u32; 2]>, u32)> {
+    let caf = SiiCaf::find_or_fail(caf.id).await?;
+
+    Ok((
+        caf.folio_annuled.map(|ranges| ranges.0).unwrap_or_default(),
+        caf.folio_current,
+    ))
+}
+
+#[laravel::test(app = app)]
+async fn a_document_annuls_its_folio_even_below_the_pointer(
+    _app: Application,
+) -> laravel::Result<()> {
+    let (caf, dte) = annullable().await?;
+    assert!(!dte.is_folio_annulled().await?);
+
+    dte.annul_folio("Damaged").await?;
+
+    assert!(dte.is_folio_annulled().await?);
+    assert!(
+        SiiDte::find_or_fail(dte.id)
+            .await?
+            .is_folio_annulled()
+            .await?
+    );
+    assert_eq!(annulled_folios(&caf).await?, (vec![[10, 10]], 12));
+
+    Ok(())
+}
+
+#[laravel::test(app = app)]
+async fn annulling_a_folio_needs_a_folio_a_caf_and_its_range(
+    _app: Application,
+) -> laravel::Result<()> {
+    let (_, mut dte) = annullable().await?;
+    let error = |result: laravel::Result<()>| result.expect_err("refused");
+
+    update!(dte {
+        folio: Some(25_u32)
+    })
+    .await?;
+    let out_of_range = error(dte.annul_folio("").await);
+    assert_eq!(
+        out_of_range.to_string(),
+        "The folio [25] is out of the CAF range."
+    );
+
+    update!(dte { folio: None::<u32> }).await?;
+    assert!(matches!(
+        error(dte.annul_folio("").await).downcast_ref::<DteError>(),
+        Some(DteError::InvalidFolios(_))
+    ));
+    assert!(!dte.is_folio_annulled().await?);
+
+    update!(dte {
+        folio: Some(10_u32),
+        sii_caf_id: None::<i64>,
+    })
+    .await?;
+    assert!(matches!(
+        error(dte.annul_folio("").await).downcast_ref::<DteError>(),
+        Some(DteError::CafNotFound(_))
+    ));
+    assert!(!dte.is_folio_annulled().await?);
+
+    Ok(())
+}

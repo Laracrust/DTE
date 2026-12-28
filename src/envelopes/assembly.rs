@@ -100,7 +100,8 @@ pub async fn assemble(envelope: &mut SiiDteEnvelope) -> laravel::Result<()> {
 }
 
 /// Builds the signed XML of the documents of `envelope` that go to `receiver`, storing nothing:
-/// the file that is mailed to a receiver.
+/// the file that is mailed to a receiver. It also takes documents already sent or accepted, and
+/// leaves out rejected and annulled ones.
 ///
 /// # Errors
 ///
@@ -130,7 +131,12 @@ async fn documents(
         .get()
         .await?
         .into_iter()
-        .filter(|dte: &SiiDte| receiver.is_none_or(|rut| dte.receiver.num == rut.num))
+        .filter(|dte: &SiiDte| {
+            receiver.is_none_or(|rut| {
+                dte.receiver.num == rut.num
+                    && !matches!(dte.status, DteStatus::Rejected | DteStatus::Annulled)
+            })
+        })
         .collect();
 
     if documents.is_empty() {
@@ -161,9 +167,14 @@ async fn documents(
         .into());
     }
 
+    // A shared envelope is mailed after SII got it, when its documents have moved on.
+    let ready = |status| {
+        DteStatus::compiled_values().contains(&status)
+            || (receiver.is_some() && matches!(status, DteStatus::Sent | DteStatus::Accepted))
+    };
     let invalid = documents.iter().any(|dte| {
         dte.issuer != envelope.issuer
-            || !DteStatus::compiled_values().contains(&dte.status)
+            || !ready(dte.status)
             || dte
                 .dte_type()
                 .map_or(true, |kind| kind.is_receipt() != envelope.is_receipt())

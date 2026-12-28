@@ -6,6 +6,7 @@ use laravel::mail;
 use laravel::queue::{Queueable, job};
 
 use crate::config::DteConfig;
+use crate::enums::DteStatus;
 use crate::envelopes::assemble_for_sharing;
 use crate::mail::InterchangeEnvelopeMail;
 use crate::mailbox::RutEmailResolver;
@@ -37,7 +38,10 @@ impl SendInterchangeEnvelope {
             .get()
             .await?
             .into_iter()
-            .filter(|dte: &SiiDte| dte.dte_type().is_ok_and(|kind| !kind.is_receipt()))
+            .filter(|dte: &SiiDte| {
+                dte.dte_type().is_ok_and(|kind| !kind.is_receipt())
+                    && !matches!(dte.status, DteStatus::Rejected | DteStatus::Annulled)
+            })
             .map(|dte| (dte.receiver.num, dte.receiver))
             .collect();
         let config = laravel::config();

@@ -104,6 +104,41 @@ fn xml_totals(xml: &str) -> [i64; 4] {
     ]
 }
 
+/// MySQL's JSON columns hand object keys back sorted, so there the additional taxes of the lines
+/// and of `Totales` are listed by code, as they would be to PHP. Other databases keep the golden's
+/// order.
+fn as_stored_by_the_database(xml: String) -> String {
+    if !common::database_url().starts_with("mysql:") {
+        return xml;
+    }
+
+    let xml = sort_runs(&xml, "<CodImpAdic>", "</CodImpAdic>\n");
+
+    sort_runs(&xml, "<ImptoReten>", "</ImptoReten>\n")
+}
+
+/// Sorts every run of adjacent elements that start with `open` and end with `close`.
+fn sort_runs(mut xml: &str, open: &str, close: &str) -> String {
+    let mut sorted = String::new();
+
+    while let Some(start) = xml.find(open) {
+        sorted.push_str(&xml[..start]);
+        xml = &xml[start..];
+        let mut run = Vec::new();
+
+        while xml.starts_with(open) {
+            let end = xml.find(close).expect("a closed element") + close.len();
+            run.push(&xml[..end]);
+            xml = &xml[end..];
+        }
+
+        run.sort_unstable();
+        sorted.extend(run);
+    }
+
+    sorted + xml
+}
+
 #[laravel::test(app = documents::app)]
 async fn every_golden_document_is_built_byte_for_byte(app: Application) -> laravel::Result<()> {
     documents::prepare(&app).await?;
@@ -137,6 +172,8 @@ async fn every_golden_document_is_built_byte_for_byte(app: Application) -> larav
         for (php, fixed) in PHP_BUGS {
             expected = expected.replace(php, fixed);
         }
+
+        expected = as_stored_by_the_database(expected);
 
         // The stamp text differs from the golden, so its signature does too.
         let mut new_stamp = false;

@@ -75,21 +75,15 @@ pub async fn seed_cafs() -> laravel::Result<()> {
 
 /// Empties the tables, so that the next case starts like a new database.
 pub async fn reset() -> laravel::Result<()> {
-    db::default_connection()?
-        .schema()
-        .without_foreign_key_constraints(async |_| {
-            for table in [
-                "sii_dte_references",
-                "sii_dte_payloads",
-                "sii_dtes",
-                "sii_cafs",
-            ] {
-                db::table(table).truncate().await?;
-            }
-
-            Ok(())
-        })
-        .await?;
+    // Children first. Not a truncate: MySQL would commit the test's transaction.
+    for table in [
+        "sii_dte_references",
+        "sii_dte_payloads",
+        "sii_dtes",
+        "sii_cafs",
+    ] {
+        db::table(table).delete().await?;
+    }
 
     seed_cafs().await
 }

@@ -1,7 +1,6 @@
 //! Signing a book and filing it at SII.
 
 use laracrust_rut::Rut;
-use laravel::db::Condition;
 use laravel::model::{create, update};
 use laravel::time::civil::Date;
 
@@ -10,7 +9,7 @@ use super::xml::{Cover, IecvPurchaseData, SalesLine, purchases, sales};
 use crate::config::DteConfig;
 use crate::contracts::{CertificateResolver, IssuerResolver, SenderResolver};
 use crate::encoding::format_sii_timestamp;
-use crate::enums::{IecvStatus, IecvType};
+use crate::enums::{DteType, IecvStatus, IecvType};
 use crate::error::DteError;
 use crate::events::IecvSent;
 use crate::gateways::IecvGateway;
@@ -84,8 +83,8 @@ impl IecvBook {
         file(book, xml, dtes.iter().map(|dte| dte.id).collect()).await
     }
 
-    /// Files the purchases book of `entries`; the stored documents of the same supplier and date
-    /// are linked to it.
+    /// Files the purchases book of `entries`; the company's own purchase invoices among them are
+    /// linked to it.
     ///
     /// # Errors
     ///
@@ -98,8 +97,13 @@ impl IecvBook {
         let book = self.store(IecvType::Purchases, &header).await?;
         let xml = self.write_purchases(&header, entries).await;
         let linked = match &xml {
-            Ok(_) => self.documents_for(entries).await?,
-            Err(_) => Vec::new(),
+            Ok(_) => self.documents_for(entries).await,
+            Err(_) => Ok(Vec::new()),
+        };
+        // A failure here must still close the book as `failed`, so the period stays open.
+        let (xml, linked) = match linked {
+            Ok(linked) => (xml, linked),
+            Err(error) => (Err(error), Vec::new()),
         };
 
         file(book, xml, linked).await
@@ -290,18 +294,18 @@ impl IecvBook {
         .await
     }
 
-    /// Keys of the stored documents that share supplier and date with an entry, within the month.
+    /// Keys of the company's own purchase invoices (type 46) of the month that an entry names by
+    /// folio and date. Every other stored document is a sale of its issuer: linking it would keep
+    /// it out of the sales book.
     async fn documents_for(&self, entries: &[IecvPurchaseData]) -> laravel::Result<Vec<i64>> {
         let start = self.first_day()?;
-        let Some(suppliers) = entries
-            .iter()
-            .map(|entry| SiiDte::issuer.eq(&entry.issuer_rut))
-            .reduce(|any: Condition, one| any | one)
-        else {
-            return Ok(Vec::new());
-        };
+        let code = DteType::PurchaseInvoice.code();
         let documents = SiiDte::query()
-            .filter(suppliers & SiiDte::issued_on.between(start, start.last_of_month()))
+            .filter(
+                SiiDte::issuer.eq(&self.issuer)
+                    & SiiDte::where_document_type(DteType::PurchaseInvoice)
+                    & SiiDte::issued_on.between(start, start.last_of_month()),
+            )
             .get()
             .await?;
 
@@ -309,7 +313,9 @@ impl IecvBook {
             .iter()
             .filter(|dte| {
                 entries.iter().any(|entry| {
-                    entry.issuer_rut == dte.issuer && Some(entry.issued_on) == dte.issued_on
+                    entry.document_type == code
+                        && dte.folio.map(u64::from) == Some(entry.folio)
+                        && Some(entry.issued_on) == dte.issued_on
                 })
             })
             .map(|dte| dte.id)
