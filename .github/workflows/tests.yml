@@ -92,7 +92,7 @@ jobs:
       - name: Execute unit tests with coverage (all features)
         if: matrix.rust == 'stable' && matrix.features == 'all'
         run: |
-          cargo llvm-cov --all-features --lcov --output-path lcov.info
+          cargo llvm-cov --all-features --fail-under-lines 90 --lcov --output-path lcov.info
           cargo test --doc --all-features
 
       - name: Upload coverage to Codecov
@@ -103,8 +103,75 @@ jobs:
           slug: Laracrust/DTE
           files: lcov.info
 
+  postgres_tests:
+    name: 3️⃣ Tests on PostgreSQL
+    needs:
+      - byte_level
+      - build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Execute tests
+        run: cargo test --no-default-features --features postgres
+        env:
+          TEST_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/postgres
+
+  mysql_tests:
+    name: 4️⃣ Tests on MySQL
+    needs:
+      - byte_level
+      - build
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ppassword"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Execute tests
+        run: cargo test --no-default-features --features mysql
+        env:
+          TEST_DATABASE_URL: mysql://root:password@127.0.0.1:3306/testing
+
   static_analysis:
-    name: 3️⃣ Static Analysis
+    name: 5️⃣ Static Analysis
     needs:
       - byte_level
       - build
@@ -125,7 +192,7 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings
 
   exported_files:
-    name: 4️⃣ Exported files
+    name: 6️⃣ Exported files
     needs:
       - byte_level
       - build
@@ -141,4 +208,4 @@ jobs:
         run: |
           FILES=$(cargo package --list)
           echo "$FILES"
-          ! echo "$FILES" | grep -Eq '^(target/|\.agents/|\.zcode/)'
+          ! echo "$FILES" | grep -Eq '^(target/|\.agents/|\.zcode/|tests/)'

@@ -28,11 +28,9 @@ async fn every_table_exists(_app: Application) -> laravel::Result<()> {
         "sii_dte_references",
     ] {
         let name = table.to_owned();
-        let found = db::query!("SELECT COUNT(*) FROM sqlite_master WHERE name = {name}")
-            .scalar::<i64>()
-            .await?;
+        let found = db::default_connection()?.schema().has_table(&name).await?;
 
-        assert_eq!(found, Some(1), "{table}");
+        assert!(found, "{table}");
     }
 
     Ok(())

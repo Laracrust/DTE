@@ -40,7 +40,7 @@ fn queued() -> Application {
         })
         .refresh_database()
         .with_envs([
-            ("DATABASE_URL", "sqlite::memory:"),
+            ("DATABASE_URL", common::database_url().as_str()),
             ("DB_MAX_CONNECTIONS", "1"),
             ("QUEUE_CONNECTION", "discard"),
         ])

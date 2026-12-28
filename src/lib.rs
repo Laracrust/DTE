@@ -96,3 +96,8 @@ pub use pdf::FulgurRenderer;
 pub use pdf::PdfBuilder;
 pub use provider::DteServiceProvider;
 pub use rcv::{RcvReport, sync_rcv};
+
+/// Compiles every Rust example of the README, so CI catches one that drifts from the code.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

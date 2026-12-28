@@ -6,12 +6,17 @@ use laracrust_dte::{CompanyData, DteConfig, DteServiceProvider, IssuerData, Rut}
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
-/// Returns a test application builder with the package registered and in-memory SQLite.
+/// `TEST_DATABASE_URL`, which the CI database jobs set, else in-memory SQLite.
+pub fn database_url() -> String {
+    std::env::var("TEST_DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".to_owned())
+}
+
+/// Returns a test application builder with the package registered, over [`database_url`].
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
-            ("DATABASE_URL", "sqlite::memory:"),
+            ("DATABASE_URL", database_url().as_str()),
             ("DB_MAX_CONNECTIONS", "1"),
         ])
         .with_providers(|providers| {

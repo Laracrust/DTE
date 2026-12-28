@@ -2,6 +2,7 @@
 
 mod common;
 
+#[cfg(feature = "sqlite")]
 use std::sync::Arc;
 
 use laracrust_dte::caf::{self, CafData, FolioRange, MAX_ALLOCATE_ATTEMPTS};
@@ -12,6 +13,7 @@ use laravel::db::Json;
 use laravel::event;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+#[cfg(feature = "sqlite")]
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 
@@ -27,6 +29,7 @@ fn app() -> Application {
 /// The file is in the temporary directory, usually held in memory: turning a new database into WAL
 /// mode flushes it to disk before `synchronous=off` applies, and on a disk busy with builds that
 /// flush outlasted the 30 seconds a connection may take to open.
+#[cfg(feature = "sqlite")]
 fn concurrent_app() -> Application {
     let path = std::env::temp_dir()
         .join(format!("dte-caf-concurrency-{}.sqlite", std::process::id()))
@@ -369,6 +372,7 @@ async fn allocation_gives_up_after_too_many_empty_cafs(_app: Application) -> lar
     Ok(())
 }
 
+#[cfg(feature = "sqlite")]
 #[laravel::test(app = concurrent_app)]
 async fn fifty_concurrent_allocations_give_fifty_folios_without_gaps(
     app: Application,
