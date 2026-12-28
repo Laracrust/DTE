@@ -9,9 +9,11 @@ use laravel::config::{Config, Env};
 use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
+use crate::certificate::DiskCertificateResolver;
 use crate::config::DteConfig;
-use crate::contracts::{IssuerResolver, SenderResolver, TenantResolver};
+use crate::contracts::{CertificateResolver, IssuerResolver, SenderResolver, TenantResolver};
 use crate::data::IssuerData;
+use crate::xml::XsdValidator;
 
 /// Adds the [`DteConfig`] section, the translations and the default resolvers.
 ///
@@ -31,13 +33,22 @@ impl ServiceProvider for DteServiceProvider {
         config.set(DteConfig::from_env(env));
     }
 
-    /// Adds the translations and binds the resolvers that read [`DteConfig::company`].
+    /// Adds the translations, the default resolvers and the [`XsdValidator`].
     fn register(&self, app: &mut Registrar) {
         app.translations(laravel::embed!("resources/lang"));
 
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn IssuerResolver>));
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn SenderResolver>));
         app.singleton_as(async |_app| Ok(Arc::new(NoTenant) as Arc<dyn TenantResolver>));
+        app.singleton_as(async |_app| {
+            Ok(Arc::new(DiskCertificateResolver) as Arc<dyn CertificateResolver>)
+        });
+        app.singleton(async |_app| {
+            let config = laravel::config();
+            let path = &config.section::<DteConfig>().validation.xsd_path;
+
+            Ok(XsdValidator::new(config.app.base_path.join(path)))
+        });
     }
 }
 

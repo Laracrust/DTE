@@ -52,10 +52,11 @@ pub mod testing;
 pub mod validation;
 pub mod xml;
 
+pub use certificate::DigitalCertificate;
 pub use config::DteConfig;
 pub use contracts::{
-    Issuable, IssuerResolver, Itemable, MailboxDriver, MimeMessageParser, PdfRenderer, Receivable,
-    SenderResolver, TenantResolver, TokenProvider,
+    Certifiable, CertificateResolver, Issuable, IssuerResolver, Itemable, MailboxDriver,
+    MimeMessageParser, PdfRenderer, Receivable, SenderResolver, TenantResolver, TokenProvider,
 };
 pub use data::{
     ActivityCode, CessionData, CompanyData, GlobalModifierData, IecvTrackStatus, InboundEmailData,

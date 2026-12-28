@@ -48,3 +48,12 @@ pub fn issuer() -> IssuerData {
 pub fn rut(text: &str) -> Rut {
     Rut::parse(text).expect("the test RUT can be read")
 }
+
+/// Builds a test application whose certificate password is the one of the fixture.
+pub fn create_with_certificate_password() -> Application {
+    configure()
+        .with_config(|config, _| {
+            config.section_mut::<DteConfig>().certificate.password = Some("password".to_owned());
+        })
+        .create()
+}

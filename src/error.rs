@@ -2,6 +2,8 @@
 
 use laravel::errors::Status;
 
+use crate::xml::SignatureFailure;
+
 /// A broken rule of the package.
 ///
 /// Framework failures pass through [`laravel::Error`] instead. Messages keep the PHP text, in
@@ -30,6 +32,31 @@ pub enum DteError {
     #[error("The registered Sender resolver returned null.")]
     #[status(500)]
     MissingSender,
+
+    /// The XML cannot be read or does not have the shape the step needs.
+    #[error("Invalid DTE XML: {0}")]
+    #[status(422)]
+    InvalidXml(String),
+
+    /// An XML signature did not verify.
+    #[error("Invalid DTE XML: {0}")]
+    #[status(422)]
+    InvalidSignature(#[from] SignatureFailure),
+
+    /// The certificate or a private key cannot be used.
+    #[error("{0}")]
+    #[status(500)]
+    Certificate(String),
+
+    /// A document broke its XSD schema.
+    #[error("XSD validation failed: {0}")]
+    #[status(422)]
+    SchemaViolation(String),
+
+    /// A schema does not exist or cannot be compiled.
+    #[error("XSD schema not found: {0}")]
+    #[status(500)]
+    MissingSchema(String),
 
     /// A folio annulment was refused. PHP `FolioAnnulmentException`.
     #[error("{0}")]
