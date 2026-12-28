@@ -88,6 +88,16 @@ pub enum DteError {
     #[status(409)]
     CafDepleted(String),
 
+    /// A file is not a usable folio authorization. PHP `InvalidArgumentException` of `CafParser`.
+    #[error("{0}")]
+    #[status(422)]
+    InvalidCaf(String),
+
+    /// The folios given to an annulment cannot be read. PHP `InvalidArgumentException`.
+    #[error("{0}")]
+    #[status(422)]
+    InvalidFolios(String),
+
     /// SII did not hand out a seed. PHP `SiiSeedUnavailableException`.
     #[error("{0}")]
     #[status(503)]

@@ -10,6 +10,9 @@ use laravel::container::Registrar;
 use laravel::foundation::ServiceProvider;
 
 use crate::certificate::DiskCertificateResolver;
+use crate::commands::check_cafs::CheckCafs;
+use crate::commands::make_fake_caf::MakeFakeCaf;
+use crate::commands::make_fake_cert::MakeFakeCertificate;
 use crate::config::DteConfig;
 use crate::contracts::{CertificateResolver, IssuerResolver, SenderResolver, TenantResolver};
 use crate::data::IssuerData;
@@ -35,10 +38,13 @@ impl ServiceProvider for DteServiceProvider {
         config.set(DteConfig::from_env(env));
     }
 
-    /// Adds the translations, migrations, the default resolvers and the [`XsdValidator`].
+    /// Adds the translations, migrations, commands, the default resolvers and the [`XsdValidator`].
     fn register(&self, app: &mut Registrar) {
         app.translations(laravel::embed!("resources/lang"));
         app.migrations().add(migrations());
+        app.commands().add::<CheckCafs>();
+        app.commands().add::<MakeFakeCaf>();
+        app.commands().add::<MakeFakeCertificate>();
 
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn IssuerResolver>));
         app.singleton_as(async |_app| Ok(Arc::new(CompanyResolver) as Arc<dyn SenderResolver>));
