@@ -85,7 +85,7 @@ pub async fn sii(query: &str, claim: u8) -> laravel::Result<HttpFake> {
             "*GetTokenFromSeed.jws",
             soap("getToken", "<ESTADO>00</ESTADO><TOKEN>secret-token</TOKEN>"),
         )
-        .with("*QueryEstDteAv.jws", soap("getEstDteAv", query))
+        .with("*QueryEstDte.jws", soap("getEstDte", query))
         .with(
             "*registroreclamodte*",
             format!("<e><return><codResp>{claim}</codResp></return></e>"),

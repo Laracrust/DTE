@@ -90,5 +90,5 @@ These goldens are faithful PHP output and are **not** schema-valid. `.agents/gol
 
 ## Other files
 
-`ground_truth_*.xml`, `zero_quantity_dte.xml`, `static/`, `SiiAuthResponse*.xml`, `stub_ted.xml`, the other XML stubs and `*.xsd` are byte copies of the PHP `tests/stubs`. `TED` for `pdf417` is PHP `TedExtractor` output, which is UTF-8 bytes (`ted_accents_latin1` feeds ISO-8859-1 instead).
+`ground_truth_*.xml`, `zero_quantity_dte.xml`, `static/`, `stub_ted.xml`, the other XML stubs and `*.xsd` are byte copies of the PHP `tests/stubs`. `TED` for `pdf417` is PHP `TedExtractor` output, which is UTF-8 bytes (`ted_accents_latin1` feeds ISO-8859-1 instead).
 `ted_accents_latin1/data.bin` is that UTF-8 TED converted by the script; the code words and bitmap are still PHP's.

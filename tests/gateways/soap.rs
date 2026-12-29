@@ -300,15 +300,10 @@ async fn a_status_query_sends_the_token_in_the_cookie(_app: Application) -> lara
 
 #[laravel::test(app = production)]
 async fn a_document_query_sends_every_part_in_order(_app: Application) -> laravel::Result<()> {
-    let http = authenticating()
-        .with(
-            "*QueryEstDte.jws",
-            soap("getEstDte", &answer("DOK", "A", "b")),
-        )
-        .with(
-            "*QueryEstDteAv.jws",
-            soap("getEstDteAv", &answer("00", "A", "b")),
-        );
+    let http = authenticating().with(
+        "*QueryEstDte.jws",
+        soap("getEstDte", &answer("DOK", "A", "b")),
+    );
     let dte = dte().await?;
 
     SoapGateway.document_status(&dte).await?;
@@ -335,7 +330,7 @@ async fn a_document_query_sends_every_part_in_order(_app: Application) -> larave
     );
 
     SoapGateway
-        .advanced_status(
+        .received_status(
             &dte.issuer,
             &dte.receiver,
             DteType::from_code(33).unwrap(),
@@ -345,23 +340,22 @@ async fn a_document_query_sends_every_part_in_order(_app: Application) -> larave
         )
         .await?;
     let request = http.sent().pop().unwrap();
-    assert_eq!(
-        request.url(),
-        "https://palena.sii.cl/DTEWS/QueryEstDteAv.jws"
-    );
+    assert_eq!(request.url(), "https://palena.sii.cl/DTEWS/QueryEstDte.jws");
     assert_eq!(
         String::from_utf8_lossy(request.body()),
         envelope(
-            "getEstDteAv",
+            "getEstDte",
             &[
-                ("RutEmisor", "76123456"),
-                ("DvEmisor", "0"),
+                ("RutConsultante", "12345678"),
+                ("DvConsultante", "5"),
+                ("RutCompania", "76123456"),
+                ("DvCompania", "0"),
                 ("RutReceptor", "12345678"),
                 ("DvReceptor", "5"),
-                ("TipoDoc", "33"),
-                ("Folio", "501"),
-                ("FchEmis", "06-08-2026"),
-                ("MontoTotal", "119000"),
+                ("TipoDte", "33"),
+                ("FolioDte", "501"),
+                ("FechaEmisionDte", "06082026"),
+                ("MontoDte", "119000"),
                 ("Token", TOKEN),
             ]
         )

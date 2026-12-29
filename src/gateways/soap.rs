@@ -97,35 +97,53 @@ impl SoapGateway {
     /// [`envelope_status`](Self::envelope_status) returns.
     pub async fn document_status(&self, dte: &SiiDte) -> laravel::Result<String> {
         let (folio, issued_on) = stamped(dte)?;
-        let issuer = dte.issuer.num.to_string();
-        let receiver = dte.receiver.num.to_string();
 
-        query(
+        document_query(
             &dte.issuer,
-            "QueryEstDte",
-            "getEstDte",
-            &[
-                ("RutConsultante", &issuer),
-                ("DvConsultante", &dte.issuer.vd),
-                ("RutCompania", &issuer),
-                ("DvCompania", &dte.issuer.vd),
-                ("RutReceptor", &receiver),
-                ("DvReceptor", &dte.receiver.vd),
-                ("TipoDte", &dte.document_type.to_string()),
-                ("FolioDte", &folio.to_string()),
-                ("FechaEmisionDte", &issued_on.strftime("%d%m%Y").to_string()),
-                ("MontoDte", &dte.amount_total.to_string()),
-            ],
+            &dte.issuer,
+            &dte.receiver,
+            &dte.document_type.to_string(),
+            folio,
+            issued_on,
+            dte.amount_total,
         )
         .await
     }
 
-    /// Asks `QueryEstDteAv.getEstDteAv` whether SII knows a document `receiver` was sent,
-    /// consulting as that receiver.
+    /// Asks `QueryEstDte.getEstDte` about a document `receiver` was sent, consulting as that
+    /// receiver.
     ///
     /// # Errors
     ///
     /// Returns what [`envelope_status`](Self::envelope_status) returns.
+    pub async fn received_status(
+        &self,
+        issuer: &Rut,
+        receiver: &Rut,
+        kind: DteType,
+        folio: u32,
+        issued_on: Date,
+        amount_total: i64,
+    ) -> laravel::Result<String> {
+        document_query(
+            receiver,
+            issuer,
+            receiver,
+            &kind.code().to_string(),
+            folio,
+            issued_on,
+            amount_total,
+        )
+        .await
+    }
+
+    /// The old name of [`received_status`](Self::received_status). SII reserves its advanced
+    /// query to who represents the issuer, so this no longer calls it.
+    ///
+    /// # Errors
+    ///
+    /// Returns what [`envelope_status`](Self::envelope_status) returns.
+    #[deprecated(since = "0.1.1", note = "use `received_status`")]
     pub async fn advanced_status(
         &self,
         issuer: &Rut,
@@ -135,23 +153,43 @@ impl SoapGateway {
         issued_on: Date,
         amount_total: i64,
     ) -> laravel::Result<String> {
-        query(
-            receiver,
-            "QueryEstDteAv",
-            "getEstDteAv",
-            &[
-                ("RutEmisor", &issuer.num.to_string()),
-                ("DvEmisor", &issuer.vd),
-                ("RutReceptor", &receiver.num.to_string()),
-                ("DvReceptor", &receiver.vd),
-                ("TipoDoc", &kind.code().to_string()),
-                ("Folio", &folio.to_string()),
-                ("FchEmis", &issued_on.strftime("%d-%m-%Y").to_string()),
-                ("MontoTotal", &amount_total.to_string()),
-            ],
-        )
-        .await
+        self.received_status(issuer, receiver, kind, folio, issued_on, amount_total)
+            .await
     }
+}
+
+/// Runs `QueryEstDte.getEstDte` with the token of `consultant`.
+///
+/// # Errors
+///
+/// Returns what [`query`] returns.
+async fn document_query(
+    consultant: &Rut,
+    issuer: &Rut,
+    receiver: &Rut,
+    kind: &str,
+    folio: u32,
+    issued_on: Date,
+    amount_total: i64,
+) -> laravel::Result<String> {
+    query(
+        consultant,
+        "QueryEstDte",
+        "getEstDte",
+        &[
+            ("RutConsultante", &consultant.num.to_string()),
+            ("DvConsultante", &consultant.vd),
+            ("RutCompania", &issuer.num.to_string()),
+            ("DvCompania", &issuer.vd),
+            ("RutReceptor", &receiver.num.to_string()),
+            ("DvReceptor", &receiver.vd),
+            ("TipoDte", kind),
+            ("FolioDte", &folio.to_string()),
+            ("FechaEmisionDte", &issued_on.strftime("%d%m%Y").to_string()),
+            ("MontoDte", &amount_total.to_string()),
+        ],
+    )
+    .await
 }
 
 /// Returns the folio and issue date a query needs.

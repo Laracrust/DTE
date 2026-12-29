@@ -25,7 +25,7 @@ async fn documents() -> laravel::Result<Vec<SiiInboundDocument>> {
 
 #[laravel::test(app = recipient)]
 async fn a_signed_envelope_stores_its_documents_once(_app: Application) -> laravel::Result<()> {
-    let http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+    let http = sii("<ESTADO>DOK</ESTADO>", 0).await?;
     let events = event::fake();
 
     let stored = process_inbound(&email("a@vendor", &envelope())).await?;
@@ -68,7 +68,7 @@ async fn a_signed_envelope_stores_its_documents_once(_app: Application) -> larav
 
 #[laravel::test(app = recipient)]
 async fn what_sii_denies_is_forged_and_never_answered(_app: Application) -> laravel::Result<()> {
-    let http = sii("<CODIGO_ESTADO>2</CODIGO_ESTADO>", 0).await?;
+    let http = sii("<ESTADO>DNK</ESTADO>", 0).await?;
     let events = event::fake();
 
     let mut stored = process_inbound(&email("a@vendor", &envelope())).await?;
@@ -115,7 +115,7 @@ async fn nothing_is_stored_when_sii_gives_no_verdict(_app: Application) -> larav
 
 #[laravel::test(app = recipient)]
 async fn hostile_input_is_refused_without_panic(_app: Application) -> laravel::Result<()> {
-    let _http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+    let _http = sii("<ESTADO>DOK</ESTADO>", 0).await?;
     let deep = format!("{}{}", "<a>".repeat(100_000), "</a>".repeat(100_000));
     let cases = [
         String::new(),
@@ -293,7 +293,7 @@ async fn verifying_does_not_rescan_the_envelope_per_document(
 
 #[laravel::test(app = certification)]
 async fn an_unknown_receiver_is_refused_before_sii(_app: Application) -> laravel::Result<()> {
-    let http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+    let http = sii("<ESTADO>DOK</ESTADO>", 0).await?;
 
     assert!(is_refused(
         process_inbound(&email("a@x", &envelope())).await
@@ -312,7 +312,7 @@ async fn an_unknown_receiver_is_refused_before_sii(_app: Application) -> laravel
 
 #[laravel::test(app = recipient)]
 async fn a_dte_holds_one_document_and_one_signature(_app: Application) -> laravel::Result<()> {
-    let _http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+    let _http = sii("<ESTADO>DOK</ESTADO>", 0).await?;
     let extras = [
         "<Extra/>",
         "<Documento><Encabezado/></Documento>",
@@ -343,7 +343,7 @@ async fn a_dte_holds_one_document_and_one_signature(_app: Application) -> larave
 async fn a_claimed_message_id_does_not_hide_the_real_message(
     _app: Application,
 ) -> laravel::Result<()> {
-    let _http = sii("<CODIGO_ESTADO>0</CODIGO_ESTADO>", 0).await?;
+    let _http = sii("<ESTADO>DOK</ESTADO>", 0).await?;
 
     process_inbound(&email("a@vendor", &signed_answer("60803000-K", 0)?)).await?;
 
